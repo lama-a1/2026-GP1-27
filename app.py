@@ -854,13 +854,11 @@ def expert_register():
 
 @app.route('/expert/login', methods=['GET', 'POST'])
 def expert_login():
-    if session.get('expert_authenticated'):
-        return redirect(url_for('expert_cases'))
+    if (home := signed_in_home()): return home
     if request.method == 'POST':
         username = request.form.get('username', '').strip().lower()
         password = request.form.get('password', '')
-        # one lockout counter whether the prefix is typed or not
-        key = 'expert:' + (username if username.startswith(EXPERT_PREFIX) else EXPERT_PREFIX + username)
+        key = 'expert:' + username
         if login_locked(key):
             flash(LOCKED_MSG, 'error')
             return render_template('expert_login.html')
