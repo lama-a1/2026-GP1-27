@@ -639,3 +639,6 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .wizardhero.hero-compact h1{font-size:20px;margin:0}
 .wizardhero.hero-compact p{margin:3px 0 0}
 .wizardhero.hero-compact>a.hero-back{order:0;padding:7px 12px;flex-shrink:0}
+/* step heading: the icon sits level with the title (the green line), not with the title and its subtitle */
+.wizardtitle{align-items:flex-start}
+.wizardtitle .roundicon.mini{margin-top:-1px}
