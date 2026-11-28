@@ -6,7 +6,7 @@ from app import app
 def test_expert_registration_requires_authorization(monkeypatch):
     app.config['TESTING'] = True
     monkeypatch.setenv('EXPERT_REGISTRATION_CODE', 'test-only-authorized-registration-code-12345')
-    username = 'reviewer_' + uuid.uuid4().hex[:12]
+    username = 'reviewer' + uuid.uuid4().hex[:12]
     with app.test_client() as client:
         page = client.get('/expert/register')
         assert page.status_code == 200
