@@ -97,6 +97,9 @@ document.querySelector('.nav-toggle')?.addEventListener('click', function () {
   bar.classList.toggle('nav-open');
   this.setAttribute('aria-expanded', bar.classList.contains('nav-open'));
 });
+// a page the back button shows from the browser's memory has an old header (for example still showing
+// "sign out" after signing out), so it is loaded again and the site shows the page that fits now
+window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
 </script>
 </body>
 </html>
