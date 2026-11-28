@@ -144,7 +144,7 @@ def expert_username_without_prefix():
     # an expert signs in with one name only: the older accounts were saved as expert_<name>, so the prefix is
     # removed (unless an account with that name already exists). Running it again changes nothing.
     return ["""UPDATE authorized_expert SET username = SUBSTR(username, 8)
-            WHERE username LIKE 'expert!_%' ESCAPE '!' AND LENGTH(username) > 7
+            WHERE SUBSTR(username, 1, 7) = 'expert_' AND LENGTH(username) > 7
             AND SUBSTR(username, 8) NOT IN (SELECT username FROM authorized_expert)"""]
 
 
