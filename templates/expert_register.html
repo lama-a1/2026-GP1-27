@@ -24,7 +24,7 @@
         <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
         <input type="hidden" name="action" value="create">
         <div class="expert-register-fields">
-          <label>معرّف الدخول<span class="username-prefix"><span>expert_</span><input type="text" name="username" required minlength="3" maxlength="25" pattern="[a-zA-Z0-9][a-zA-Z0-9_.\-]{2,24}" dir="ltr" autocomplete="username" placeholder="name"></span><small class="field-hint">سيكون معرّف الدخول: expert_ متبوعًا بالاسم المكتوب.</small></label>
+          <label>معرّف الدخول<input type="text" name="username" required minlength="4" maxlength="32" pattern="[a-zA-Z0-9]{4,32}" dir="ltr" autocomplete="username" placeholder="name"><small class="field-hint">من ٤ إلى ٣٢ حرفًا إنجليزيًا أو رقمًا، وهو ما ستكتبه عند تسجيل الدخول.</small></label>
           <label data-pw-strength="12">كلمة المرور<input type="password" name="password" dir="ltr" required minlength="12" maxlength="128" autocomplete="new-password" placeholder="١٢ حرفًا على الأقل">
             <span class="pw-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
             <small class="pw-label" aria-live="polite">١٢ حرفًا على الأقل.</small></label>
