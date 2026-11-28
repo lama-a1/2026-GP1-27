@@ -98,5 +98,10 @@ document.querySelector('.nav-toggle')?.addEventListener('click', function () {
   this.setAttribute('aria-expanded', bar.classList.contains('nav-open'));
 });
 </script>
+{% if signed_out %}<script>
+// signed out: the back button stays on the home page instead of reopening the pages of the account
+history.pushState(null, '', location.href);
+window.addEventListener('popstate', function () { history.pushState(null, '', location.href); });
+</script>{% endif %}
 </body>
 </html>
