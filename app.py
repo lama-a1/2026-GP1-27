@@ -375,7 +375,8 @@ def home():
         return redirect(url_for('expert_cases'))
     if current_user():
         return redirect(url_for('dashboard'))
-    return render_template('home.html')
+    # right after signing out, the back button keeps the user on the home page (signed out)
+    return render_template('home.html', signed_out=session.pop('signed_out', False))
 def normalized_digits(value):
     return str(value).translate(str.maketrans('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789')).strip()
 
@@ -929,11 +930,11 @@ def expert_rules():
 
 @app.post('/expert/logout')
 def expert_logout():
-    session.clear()
+    session.clear(); session['signed_out']=True
     return redirect(url_for('home'))
 
 @app.post('/logout')
-def logout(): session.clear(); return redirect(url_for('home'))
+def logout(): session.clear(); session['signed_out']=True; return redirect(url_for('home'))
 @app.get('/dashboard')
 @login_required
 def dashboard():
