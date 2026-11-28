@@ -137,7 +137,15 @@ def statements(postgres=False):
         'CREATE INDEX IF NOT EXISTS participates_case_idx ON participates(case_id)',
         'CREATE INDEX IF NOT EXISTS vehicle_owner_idx ON vehicle(national_id)',
         'CREATE INDEX IF NOT EXISTS dashcam_case_idx ON dashcam_video(case_id)',
-    ] + vehicle_versions(postgres) + relationship_guards(postgres) + national_id_cascade(postgres)
+    ] + vehicle_versions(postgres) + relationship_guards(postgres) + national_id_cascade(postgres) + expert_username_without_prefix()
+
+
+def expert_username_without_prefix():
+    # an expert signs in with one name only: the older accounts were saved as expert_<name>, so the prefix is
+    # removed (unless an account with that name already exists). Running it again changes nothing.
+    return ["""UPDATE authorized_expert SET username = SUBSTR(username, 8)
+            WHERE username LIKE 'expert!_%' ESCAPE '!' AND LENGTH(username) > 7
+            AND SUBSTR(username, 8) NOT IN (SELECT username FROM authorized_expert)"""]
 
 
 def vehicle_versions(postgres):
