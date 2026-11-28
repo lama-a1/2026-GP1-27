@@ -210,7 +210,7 @@ def register(app, h):
         @wraps(fn)
         def wrapped(*args, **kwargs):
             if not is_expert() and (not session.get('uid') or h.current_user() is None):
-                return redirect(url_for('expert_login'))
+                return h.back_after_sign_out(always=True) or redirect(url_for('expert_login'))
             return fn(*args, **kwargs)
         return wrapped
 
