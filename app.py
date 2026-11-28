@@ -386,8 +386,14 @@ def case_access(case_id):
 
 @app.get('/')
 def home():
-    # the home page opens for everyone, signed in or not, so the back button from an account page
-    # lands here instead of being sent straight back; the header shows the signed-in user's own links
+    # pressing back from the account pages to the home page signs the user out, so the home page
+    # shows the signed-out header; clicking the logo while signed in still opens the user's own pages
+    if (session.get('expert_authenticated') or current_user()) and back_navigation():
+        session.clear(); session['signed_out']=True
+    if session.get('expert_authenticated'):
+        return redirect(url_for('expert_cases'))
+    if current_user():
+        return redirect(url_for('dashboard'))
     return render_template('home.html')
 def normalized_digits(value):
     return str(value).translate(str.maketrans('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789')).strip()
@@ -737,7 +743,9 @@ def verify_email():
 
 def signed_in_home():
     # where a signed-in user goes instead of a login or sign-up page; with the back button, the home page
-    if (session.get('expert_authenticated') or current_user()) and back_navigation(): return redirect(url_for('home'))
+    if (session.get('expert_authenticated') or current_user()) and back_navigation():
+        # back from the account pages to a login page: sign out and show the home page
+        session.clear(); session['signed_out']=True; return redirect(url_for('home'))
     if session.get('expert_authenticated'): return redirect(url_for('expert_cases'))
     if current_user():
         nxt=request.args.get('next','')
