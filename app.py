@@ -657,6 +657,7 @@ def registration_errors(name,nid,phone,birth,password,confirm):
 
 @app.route('/register',methods=['GET','POST'])
 def register():
+    if (home := signed_in_home()): return home
     if request.method=='GET' and safe_invitation_next(request.args.get('next','')):
         session['after_registration']=request.args['next']
     if request.method=='POST':
@@ -721,8 +722,17 @@ def verify_email():
                 except RuntimeError as e: flash(str(e),'error')
     return render_template('verify_email.html',email=pending['email'],demo_code=pending.get('demo_code') if os.getenv('OTP_MODE','api').lower()=='demo' else None)
 
+def signed_in_home():
+    # where a signed-in user goes instead of a login or sign-up page (also when the back button reopens it)
+    if session.get('expert_authenticated'): return redirect(url_for('expert_cases'))
+    if current_user():
+        nxt=request.args.get('next','')
+        return redirect(nxt if nxt.startswith('/') and not nxt.startswith('//') else url_for('dashboard'))
+    return None
+
 @app.route('/login',methods=['GET','POST'])
 def login():
+    if (home := signed_in_home()): return home
     if request.method=='POST':
         nid=normalized_digits(request.form.get('national_id',''))
         key='party:'+nid
@@ -803,11 +813,9 @@ def reset_password(token):
             return redirect(url_for('login'))
     return render_template('password_reset.html',stage='reset')
 
-EXPERT_PREFIX='expert_'
 @app.route('/expert/register', methods=['GET', 'POST'])
 def expert_register():
-    if session.get('expert_authenticated'):
-        return redirect(url_for('expert_cases'))
+    if (home := signed_in_home()): return home
     configured_code = os.getenv('EXPERT_REGISTRATION_CODE', '').strip()
     pending = session.get('expert_registration')
     verified = bool(pending and time.time() - pending.get('verified_at', 0) < 600)
@@ -826,13 +834,11 @@ def expert_register():
                 session['expert_registration'] = {'full_name': full_name, 'verified_at': time.time()}
                 return redirect(url_for('expert_register'))
         elif action == 'create' and verified:
-            suffix = request.form.get('username', '').strip().lower()
-            if suffix.startswith(EXPERT_PREFIX): suffix = suffix[len(EXPERT_PREFIX):]
-            username = EXPERT_PREFIX + suffix
+            username = request.form.get('username', '').strip().lower()
             password = request.form.get('password', '')
             confirm_password = request.form.get('confirm_password', '')
-            if not re.fullmatch(r'[a-z0-9][a-z0-9_.-]{2,24}', suffix):
-                flash('اسم المستخدم بعد expert_ يجب أن يكون من ٣ إلى ٢٥ حرفًا إنجليزيًا أو رقمًا.', 'error')
+            if not re.fullmatch(r'[a-z0-9]{4,32}', username):
+                flash('معرّف الخبير يجب أن يكون من ٤ إلى ٣٢ حرفًا إنجليزيًا أو رقمًا، بدون مسافات أو رموز.', 'error')
             elif not 12 <= len(password) <= 128:
                 flash('كلمة المرور يجب أن تحتوي على ١٢ حرفًا على الأقل.', 'error')
             elif password != confirm_password:
@@ -863,9 +869,8 @@ def expert_login():
             flash(LOCKED_MSG, 'error')
             return render_template('expert_login.html')
         with conn() as c:
+            # one way to sign in: the identifier exactly as it was registered
             expert = c.execute('SELECT expert_id AS id, password_hash FROM authorized_expert WHERE username=?', (username,)).fetchone()
-            if not expert and not username.startswith(EXPERT_PREFIX):
-                expert = c.execute('SELECT expert_id AS id, password_hash FROM authorized_expert WHERE username=?', (EXPERT_PREFIX+username,)).fetchone()
         valid_registered = bool(expert) and check_password_hash(expert['password_hash'], password)
         expected_username = os.getenv('EXPERT_USERNAME', '').strip().lower()
         expected_hash = os.getenv('EXPERT_PASSWORD_HASH', '').strip()
