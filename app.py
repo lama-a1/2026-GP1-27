@@ -344,12 +344,17 @@ def no_cache_for_pages(resp):
         resp.headers['Cache-Control']='no-store'
     return resp
 
+def back_navigation():
+    # the browser marks a page opened by a click or a typed address with Sec-Fetch-User: ?1;
+    # a page reopened with the back button has no such mark
+    return request.headers.get('Sec-Fetch-Mode')=='navigate' and request.headers.get('Sec-Fetch-User')!='?1'
+
 def back_after_sign_out(always=False):
     # after signing out, the back button leads to the home page (signed out) instead of the account pages.
     # Account pages always do; a login page only when it is reached with the back button (the browser marks
     # a page opened by a click or a typed address with Sec-Fetch-User: ?1)
     if not session.get('signed_out'): return None
-    if always or (request.headers.get('Sec-Fetch-Mode')=='navigate' and request.headers.get('Sec-Fetch-User')!='?1'):
+    if always or back_navigation():
         return redirect(url_for('home'))
     return None
 
@@ -381,10 +386,8 @@ def case_access(case_id):
 
 @app.get('/')
 def home():
-    if session.get('expert_authenticated'):
-        return redirect(url_for('expert_cases'))
-    if current_user():
-        return redirect(url_for('dashboard'))
+    # the home page opens for everyone, signed in or not, so the back button from an account page
+    # lands here instead of being sent straight back; the header shows the signed-in user's own links
     return render_template('home.html')
 def normalized_digits(value):
     return str(value).translate(str.maketrans('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789')).strip()
@@ -733,7 +736,8 @@ def verify_email():
     return render_template('verify_email.html',email=pending['email'],demo_code=pending.get('demo_code') if os.getenv('OTP_MODE','api').lower()=='demo' else None)
 
 def signed_in_home():
-    # where a signed-in user goes instead of a login or sign-up page (also when the back button reopens it)
+    # where a signed-in user goes instead of a login or sign-up page; with the back button, the home page
+    if (session.get('expert_authenticated') or current_user()) and back_navigation(): return redirect(url_for('home'))
     if session.get('expert_authenticated'): return redirect(url_for('expert_cases'))
     if current_user():
         nxt=request.args.get('next','')
