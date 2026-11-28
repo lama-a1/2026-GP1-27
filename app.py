@@ -344,10 +344,20 @@ def no_cache_for_pages(resp):
         resp.headers['Cache-Control']='no-store'
     return resp
 
+def back_after_sign_out(always=False):
+    # after signing out, the back button leads to the home page (signed out) instead of the account pages.
+    # Account pages always do; a login page only when it is reached with the back button (the browser marks
+    # a page opened by a click or a typed address with Sec-Fetch-User: ?1)
+    if not session.get('signed_out'): return None
+    if always or (request.headers.get('Sec-Fetch-Mode')=='navigate' and request.headers.get('Sec-Fetch-User')!='?1'):
+        return redirect(url_for('home'))
+    return None
+
 def login_required(fn):
     @wraps(fn)
     def wrapped(*args,**kwargs):
         if not session.get('uid') or current_user() is None:
+            if (home := back_after_sign_out(always=True)): return home
             session.pop('uid',None)
             flash('انتهت الجلسة. يرجى تسجيل الدخول مرة أخرى.','error')
             return redirect(url_for('login',next=request.path))
@@ -375,8 +385,7 @@ def home():
         return redirect(url_for('expert_cases'))
     if current_user():
         return redirect(url_for('dashboard'))
-    # right after signing out, the back button keeps the user on the home page (signed out)
-    return render_template('home.html', signed_out=session.pop('signed_out', False))
+    return render_template('home.html')
 def normalized_digits(value):
     return str(value).translate(str.maketrans('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789')).strip()
 
@@ -729,7 +738,7 @@ def signed_in_home():
     if current_user():
         nxt=request.args.get('next','')
         return redirect(nxt if nxt.startswith('/') and not nxt.startswith('//') else url_for('dashboard'))
-    return None
+    return back_after_sign_out()
 
 @app.route('/login',methods=['GET','POST'])
 def login():
@@ -738,7 +747,7 @@ def login():
         nid=normalized_digits(request.form.get('national_id',''))
         key='party:'+nid
         if login_locked(key):
-            flash(LOCKED_MSG,'error'); return render_template('auth.html',mode='login')
+            flash(LOCKED_MSG,'error'); return redirect(request.full_path.rstrip('?'))
         with conn() as c:
             u=c.execute(USER_SQL+' WHERE national_id=?',(nid,)).fetchone()
         if u and check_password_hash(u['password_hash'],request.form.get('password','')):
@@ -748,6 +757,7 @@ def login():
             return redirect(nxt if nxt.startswith('/') and not nxt.startswith('//') else url_for('dashboard'))
         login_failed(key)
         flash('رقم الهوية الوطنية أو كلمة المرور غير صحيحة.','error')
+        return redirect(request.full_path.rstrip('?'))
     return render_template('auth.html',mode='login')
 RESET_LINK_MINUTES=30
 def send_reset_email(email, link):
@@ -868,7 +878,7 @@ def expert_login():
         key = 'expert:' + username
         if login_locked(key):
             flash(LOCKED_MSG, 'error')
-            return render_template('expert_login.html')
+            return redirect(url_for('expert_login'))
         with conn() as c:
             # one way to sign in: the identifier exactly as it was registered
             expert = c.execute('SELECT expert_id AS id, password_hash FROM authorized_expert WHERE username=?', (username,)).fetchone()
@@ -888,12 +898,13 @@ def expert_login():
             return redirect(url_for('expert_cases'))
         login_failed(key)
         flash('معرّف الخبير أو كلمة المرور غير صحيحة.', 'error')
+        return redirect(url_for('expert_login'))
     return render_template('expert_login.html')
 
 @app.get('/expert/cases')
 def expert_cases():
     if not session.get('expert_authenticated'):
-        return redirect(url_for('expert_login'))
+        return back_after_sign_out(always=True) or redirect(url_for('expert_login'))
     with conn() as c:
         cases, groups, analyses = expert_case_list(c)
     return render_template('expert_cases.html', cases=cases, groups=groups, analyses=analyses,
@@ -925,7 +936,7 @@ def expert_cases_key():
 @app.get('/expert/rules')
 def expert_rules():
     if not session.get('expert_authenticated'):
-        return redirect(url_for('expert_login'))
+        return back_after_sign_out(always=True) or redirect(url_for('expert_login'))
     return render_template('expert_rules.html')
 
 @app.post('/expert/logout')
