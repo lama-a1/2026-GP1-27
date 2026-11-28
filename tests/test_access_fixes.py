@@ -60,14 +60,28 @@ def test_signed_in_expert_does_not_see_the_party_login_page():
         assert r.status_code == 302 and '/expert/cases' in r.headers['Location']
 
 
-def test_back_button_after_signing_out_stays_on_home():
+def test_back_button_after_signing_out_goes_home():
     app.config['TESTING'] = True
     with app.test_client() as client:
         with client.session_transaction() as s:
             s['expert_authenticated'] = True
             s['csrf'] = 'tok'
-        r = client.post('/expert/logout', data={'csrf_token': 'tok'})
-        assert r.status_code == 302
-        page = client.get('/').get_data(as_text=True)
-        assert 'history.pushState' in page
-        assert 'history.pushState' not in client.get('/').get_data(as_text=True)   # only right after signing out
+        assert client.post('/expert/logout', data={'csrf_token': 'tok'}).status_code == 302
+        # the account pages reopened with the back button lead to the home page
+        for page in ('/expert/cases', '/expert/rules', '/dashboard'):
+            r = client.get(page)
+            assert r.status_code == 302 and r.headers['Location'].endswith('/'), page
+        back = {'Sec-Fetch-Mode': 'navigate'}
+        assert client.get('/expert/login', headers=back).headers['Location'].endswith('/')
+        # a login link the user clicks still opens the login page
+        assert client.get('/expert/login', headers={**back, 'Sec-Fetch-User': '?1'}).status_code == 200
+
+
+def test_failed_login_redirects_so_going_back_needs_no_resubmission():
+    app.config['TESTING'] = True
+    with app.test_client() as client:
+        client.get('/login')
+        with client.session_transaction() as s:
+            token = s['csrf']
+        r = client.post('/login', data={'csrf_token': token, 'national_id': '1000000000', 'password': 'wrong'})
+        assert r.status_code == 302 and '/login' in r.headers['Location']
