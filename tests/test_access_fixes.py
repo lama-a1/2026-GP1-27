@@ -77,20 +77,28 @@ def test_back_button_after_signing_out_goes_home():
         assert client.get('/expert/login', headers={**back, 'Sec-Fetch-User': '?1'}).status_code == 200
 
 
-def test_back_button_while_signed_in_goes_home():
-    # an expert who is still signed in and presses back from the cases page reaches the home page,
-    # instead of being sent straight back to the cases page
+def test_back_button_while_signed_in_signs_out_and_goes_home():
+    # an expert who presses back from the cases page to the login or home page is signed out
+    # and sees the home page with the signed-out header
     app.config['TESTING'] = True
     back = {'Sec-Fetch-Mode': 'navigate'}
+    click = {**back, 'Sec-Fetch-User': '?1'}
+    for first in ('/expert/login', '/'):
+        with app.test_client() as client:
+            with client.session_transaction() as s:
+                s['expert_authenticated'] = True
+            r = client.get(first, headers=back)
+            if r.status_code == 302:
+                assert r.headers['Location'].endswith('/')
+                r = client.get('/', headers=back)
+            assert r.status_code == 200
+            with client.session_transaction() as s:
+                assert not s.get('expert_authenticated')
+    # clicking the logo or a login link while signed in still opens the cases page
     with app.test_client() as client:
         with client.session_transaction() as s:
             s['expert_authenticated'] = True
-        r = client.get('/expert/login', headers=back)
-        assert r.status_code == 302 and r.headers['Location'].endswith('/')
-        assert client.get('/', headers=back).status_code == 200
-        assert client.get('/', headers={**back, 'Sec-Fetch-User': '?1'}).status_code == 200
-        # a login link the expert clicks still leads to the cases page
-        click = {**back, 'Sec-Fetch-User': '?1'}
+        assert '/expert/cases' in client.get('/', headers=click).headers['Location']
         assert '/expert/cases' in client.get('/expert/login', headers=click).headers['Location']
 
 
