@@ -23,14 +23,51 @@ def test_party_b_cannot_download_party_a_video():
         assert client.get(f'/videos/{vid}/download').status_code == 403
 
 
-def test_expert_lockout_same_counter_with_or_without_prefix():
+def test_expert_signs_in_with_one_identifier_only(monkeypatch):
+    # the old prefixed form (expert_<name>) is not another way to sign in
     app.config['TESTING'] = True
-    name = 'lock' + uuid.uuid4().hex[:6]
-    for i in range(module.LOGIN_MAX_FAILS):
-        module.login_failed('expert:' + module.EXPERT_PREFIX + name)
+    monkeypatch.setenv('EXPERT_USERNAME', '')
+    name = 'one' + uuid.uuid4().hex[:8]
+    with module.conn() as db:
+        db.execute('INSERT INTO authorized_expert(full_name, username, password_hash) VALUES(?,?,?)',
+                   ('Test Expert', name, module.generate_password_hash('strong-test-password-123')))
+    for typed, ok in (('expert_' + name, False), (name, True)):
+        with app.test_client() as client:
+            client.get('/expert/login')
+            with client.session_transaction() as s:
+                token = s['csrf']
+            r = client.post('/expert/login', data={'csrf_token': token, 'username': typed, 'password': 'strong-test-password-123'})
+            assert (r.status_code == 302 and '/expert/cases' in r.headers['Location']) == ok
+
+
+def test_old_prefixed_expert_name_is_migrated():
+    import schema
+    name = 'old' + uuid.uuid4().hex[:8]
+    with module.conn() as db:
+        db.execute('INSERT INTO authorized_expert(full_name, username, password_hash) VALUES(?,?,?)', ('Old', 'expert_' + name, 'x'))
+        for st in schema.expert_username_without_prefix():
+            db.execute(st)
+        assert db.execute('SELECT 1 FROM authorized_expert WHERE username=?', (name,)).fetchone()
+        assert not db.execute('SELECT 1 FROM authorized_expert WHERE username=?', ('expert_' + name,)).fetchone()
+
+
+def test_signed_in_expert_does_not_see_the_party_login_page():
+    app.config['TESTING'] = True
     with app.test_client() as client:
-        client.get('/expert/login')
         with client.session_transaction() as s:
-            token = s['csrf']
-        r = client.post('/expert/login', data={'csrf_token': token, 'username': name, 'password': 'x'})
-        assert module.LOCKED_MSG.encode('utf-8') in r.data
+            s['expert_authenticated'] = True
+        r = client.get('/login')
+        assert r.status_code == 302 and '/expert/cases' in r.headers['Location']
+
+
+def test_back_button_after_signing_out_stays_on_home():
+    app.config['TESTING'] = True
+    with app.test_client() as client:
+        with client.session_transaction() as s:
+            s['expert_authenticated'] = True
+            s['csrf'] = 'tok'
+        r = client.post('/expert/logout', data={'csrf_token': 'tok'})
+        assert r.status_code == 302
+        page = client.get('/').get_data(as_text=True)
+        assert 'history.pushState' in page
+        assert 'history.pushState' not in client.get('/').get_data(as_text=True)   # only right after signing out
