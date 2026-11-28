@@ -77,6 +77,23 @@ def test_back_button_after_signing_out_goes_home():
         assert client.get('/expert/login', headers={**back, 'Sec-Fetch-User': '?1'}).status_code == 200
 
 
+def test_back_button_while_signed_in_goes_home():
+    # an expert who is still signed in and presses back from the cases page reaches the home page,
+    # instead of being sent straight back to the cases page
+    app.config['TESTING'] = True
+    back = {'Sec-Fetch-Mode': 'navigate'}
+    with app.test_client() as client:
+        with client.session_transaction() as s:
+            s['expert_authenticated'] = True
+        r = client.get('/expert/login', headers=back)
+        assert r.status_code == 302 and r.headers['Location'].endswith('/')
+        assert client.get('/', headers=back).status_code == 200
+        assert client.get('/', headers={**back, 'Sec-Fetch-User': '?1'}).status_code == 200
+        # a login link the expert clicks still leads to the cases page
+        click = {**back, 'Sec-Fetch-User': '?1'}
+        assert '/expert/cases' in client.get('/expert/login', headers=click).headers['Location']
+
+
 def test_failed_login_redirects_so_going_back_needs_no_resubmission():
     app.config['TESTING'] = True
     with app.test_client() as client:
