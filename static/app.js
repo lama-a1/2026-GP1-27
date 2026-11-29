@@ -263,7 +263,7 @@ function showFilename(input){
       let age=t.getFullYear()-b.getFullYear();
       if(t.getMonth()<b.getMonth()||(t.getMonth()===b.getMonth()&&t.getDate()<b.getDate()))age--;
       if(b>t)e.birth_date='تاريخ الميلاد لا يمكن أن يكون في المستقبل.';
-      else if(b.getFullYear()<1900)e.birth_date='سنة الميلاد غير صحيحة.';
+      else if(b.getFullYear()<1900)e.birth_date='سنة الميلاد يجب أن تكون 1900 أو بعدها.';
       else if(age<18)e.birth_date='يجب أن يكون عمرك 18 سنة أو أكثر.';
     }
     const nid=digits(form.national_id.value);

@@ -695,7 +695,7 @@ def registration_errors(name,nid,phone,birth,password,confirm):
         try:
             born=datetime.strptime(birth,'%Y-%m-%d').date()
             if born>datetime.now().date(): errors.append('تاريخ الميلاد لا يمكن أن يكون في المستقبل.')
-            elif born.year<1900: errors.append('سنة الميلاد غير صحيحة.')
+            elif born.year<1900: errors.append('سنة الميلاد يجب أن تكون 1900 أو بعدها.')
             elif age_on(born)<MIN_AGE: errors.append('يجب أن يكون عمرك 18 سنة أو أكثر لإنشاء حساب.')
         except ValueError: errors.append('تاريخ الميلاد غير صالح.')
     if len(password)<8 or not re.search(r'[A-Za-z\u0600-\u06FF]',password) or not re.search(r'\d',password): errors.append('كلمة المرور يجب أن تحتوي على 8 أحرف على الأقل، منها حرف ورقم.')
@@ -1769,7 +1769,7 @@ def profile():
             try:
                 born=datetime.strptime(birth,'%Y-%m-%d').date()
                 if born>datetime.now().date(): errors.append('تاريخ الميلاد لا يمكن أن يكون في المستقبل.')
-                elif born.year<1900: errors.append('سنة الميلاد غير صحيحة.')
+                elif born.year<1900: errors.append('سنة الميلاد يجب أن تكون 1900 أو بعدها.')
                 elif age_on(born)<MIN_AGE: errors.append('يجب أن يكون عمرك 18 سنة أو أكثر.')
             except ValueError: errors.append('تاريخ الميلاد غير صالح.')
             current={'full_name':u['full_name'],'national_id':u['national_id'],'phone':u['phone'],'date_of_birth':u['birth_date']}

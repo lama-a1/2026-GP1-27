@@ -55,7 +55,7 @@
       case 'date_of_birth': case 'birth_date': {
         const a = age(v);
         if (a.future) return 'تاريخ الميلاد لا يمكن أن يكون في المستقبل.';
-        if (new Date(v + 'T00:00').getFullYear() < 1900) return 'سنة الميلاد غير صحيحة.';
+        if (new Date(v + 'T00:00').getFullYear() < 1900) return 'سنة الميلاد يجب أن تكون 1900 أو بعدها.';
         return a.years >= 18 ? '' : 'يجب أن يكون العمر 18 سنة أو أكثر.';
       }
       case 'password': case 'next': {
