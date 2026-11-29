@@ -41,7 +41,7 @@ function siyaqToast(text){
     if(!form.matches('form[data-confirm]'))return;
     if(form.dataset.confirmed)return;
     e.preventDefault();
-    if(await ask(form.dataset.confirm,form.dataset.confirmOk,form.dataset.confirmCancel)){form.dataset.confirmed='1';form.submit();}
+    if(await ask(form.dataset.confirm,form.dataset.confirmOk,form.dataset.confirmCancel)){form.dataset.confirmed='1';document.dispatchEvent(new Event('siyaq:leaving'));form.submit();}
   },true);
 })();
 // show the name of the chosen video
@@ -494,14 +494,17 @@ function showFilename(input){
 (function(){
   const forms=[...document.querySelectorAll('form[data-warn-unsaved]')];
   if(!forms.length)return;
-  const value=el=>el.type==='checkbox'||el.type==='radio'?String(el.checked):el.type==='file'?String(el.files.length):el.value;
-  const fields=f=>[...f.elements].filter(el=>el.name&&el.name!=='csrf_token'&&el.type!=='hidden'&&!el.readOnly&&!el.disabled);
+  const value=el=>el.type==='checkbox'||el.type==='radio'?String(el.checked):el.value;
+  // the video field is left out: its upload has its own progress screen and moves to the next page by itself
+  const fields=f=>[...f.elements].filter(el=>el.name&&el.name!=='csrf_token'&&el.type!=='hidden'&&el.type!=='file'&&!el.readOnly&&!el.disabled);
   const start=new Map();
   // the values when the page opened (after the page's own scripts filled today's date and time)
   window.addEventListener('load',()=>forms.forEach(f=>fields(f).forEach(el=>start.set(el,value(el)))));
   let sending=false;
   // any form that is really sent (not stopped by a check) leaves the page without asking
-  document.addEventListener('submit',e=>{setTimeout(()=>{if(!e.defaultPrevented)sending=true;},0);});
+  // signing out is a choice to leave, so it does not ask either
+  document.addEventListener('submit',e=>{if(e.target.matches('form[data-replace-history]'))sending=true;setTimeout(()=>{if(!e.defaultPrevented)sending=true;},0);});
+  document.addEventListener('siyaq:leaving',()=>{sending=true;});
   const changed=()=>forms.some(f=>fields(f).some(el=>start.has(el)&&start.get(el)!==value(el)));
   window.addEventListener('beforeunload',e=>{if(!sending&&changed()){e.preventDefault();e.returnValue='';}});
 })();
