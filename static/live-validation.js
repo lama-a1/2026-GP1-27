@@ -1,4 +1,4 @@
-// Live form checks: each field shows its error under it while the user types (after a short pause) or leaves it,
+// Live form checks: each field shows its error under it at once while the user types, or when they leave it,
 // not only after pressing the button. The server repeats every check, so this is only for a clearer experience.
 // Fields that already have their own live check (plate, car year, sign-up, new case, accident description) are skipped.
 (function () {
@@ -190,8 +190,7 @@
         clearTimeout(timer);
         const msg = message(el);
         el.setCustomValidity(msg);
-        if (!msg) { paint(el, true); }                                   // a fixed value clears the error at once
-        else if (el.value) timer = setTimeout(() => paint(el, true), 450); // a wrong value shows after a short pause
+        if (!msg || el.value) paint(el, true);                           // the error shows (or clears) at once while typing
         // the confirmation field follows the password field
         const confirm = form.elements[el.name === 'next' ? 'confirm' : el.name === 'password' ? 'confirm_password' : ''];
         if (confirm && confirm.value) paint(confirm, true);
