@@ -373,7 +373,41 @@ def current_user():
     if not session.get('uid'): return None
     with conn() as c: return c.execute(USER_SQL+' WHERE national_id=?',(session['uid'],)).fetchone()
 @app.context_processor
-def globals_ctx(): return {'user':current_user(), 'expert_logged_in': bool(session.get('expert_authenticated'))}
+def globals_ctx(): return {'user':current_user(), 'expert_logged_in': bool(session.get('expert_authenticated')), 'breadcrumbs': breadcrumbs}
+
+def breadcrumbs(step_title=None):
+    # the path to the current page, shown under the header (each item links back, the last one is the current page)
+    ep=request.endpoint; va=request.view_args or {}
+    if session.get('expert_authenticated'): root=[('الحالات',url_for('expert_cases'))]
+    elif current_user(): root=[('الرئيسية',url_for('dashboard'))]
+    else: root=[('الرئيسية',url_for('home'))]
+    mine=('بلاغاتي',url_for('cases_page')) if current_user() else None
+    case=lambda cid: ('بلاغ '+str(cid), url_for('case_detail',case_id=cid))
+    if ep=='cases_page': trail=root+[('بلاغاتي',None)]
+    elif ep=='new_case': trail=root+[('بلاغ جديد',None)]
+    elif ep=='edit_case': trail=root+[mine,case(va['case_id']),('تعديل بيانات الحادث',None)]
+    elif ep=='wizard': trail=root+[mine,case(va['case_id']),(step_title or 'الخطوة '+str(va.get('step')),None)]
+    elif ep=='profile': trail=root+[('إعدادات الحساب',None)]
+    elif ep=='invitation': trail=root+[('دعوة إلى بلاغ',None)]
+    elif ep=='expert_rules': trail=root+[('القواعد',None)]
+    elif ep=='video_analysis_page':
+        with conn() as c:
+            row=c.execute('SELECT case_id FROM dashcam_video WHERE video_id=?',(va.get('video_id'),)).fetchone()
+        trail=root+([('بلاغ '+str(row['case_id']),None)] if row else [])+[('تحليل الفيديو',None)]
+    elif ep=='privacy_page': trail=root+[('سياسة الخصوصية',None)]
+    elif ep=='terms_page': trail=root+[('الشروط والأحكام',None)]
+    else: return []
+    return [t for t in trail if t]
+
+@app.after_request
+def answer_history_replacing_forms(resp):
+    # a login or sign-out form sent by the page script gets the next address as data, so the page can replace
+    # the form page in the browser history (the back button then skips the login page, like normal websites)
+    if request.method=='POST' and request.headers.get('X-Replace-History')=='1' and resp.status_code in (301,302,303):
+        target=resp.headers.get('Location','/')
+        resp.status_code=200; del resp.headers['Location']
+        resp.set_data(json.dumps({'location':target})); resp.mimetype='application/json'
+    return resp
 
 def case_access(case_id):
     # the case and the logged-in user's party in it (403 if they are not in the case)
@@ -386,14 +420,7 @@ def case_access(case_id):
 
 @app.get('/')
 def home():
-    # pressing back from the account pages to the home page signs the user out, so the home page
-    # shows the signed-out header; clicking the logo while signed in still opens the user's own pages
-    if (session.get('expert_authenticated') or current_user()) and back_navigation():
-        session.clear(); session['signed_out']=True
-    if session.get('expert_authenticated'):
-        return redirect(url_for('expert_cases'))
-    if current_user():
-        return redirect(url_for('dashboard'))
+    # the home page opens for everyone, like a normal website; its buttons lead a signed-in user to their own pages
     return render_template('home.html')
 def normalized_digits(value):
     return str(value).translate(str.maketrans('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789')).strip()
@@ -742,10 +769,7 @@ def verify_email():
     return render_template('verify_email.html',email=pending['email'],demo_code=pending.get('demo_code') if os.getenv('OTP_MODE','api').lower()=='demo' else None)
 
 def signed_in_home():
-    # where a signed-in user goes instead of a login or sign-up page; with the back button, the home page
-    if (session.get('expert_authenticated') or current_user()) and back_navigation():
-        # back from the account pages to a login page: sign out and show the home page
-        session.clear(); session['signed_out']=True; return redirect(url_for('home'))
+    # where a signed-in user goes instead of a login or sign-up page
     if session.get('expert_authenticated'): return redirect(url_for('expert_cases'))
     if current_user():
         nxt=request.args.get('next','')
