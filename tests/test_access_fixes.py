@@ -77,17 +77,18 @@ def test_back_button_after_signing_out_goes_home():
         assert client.get('/expert/login', headers={**back, 'Sec-Fetch-User': '?1'}).status_code == 200
 
 
-def test_signed_in_users_browse_normally():
-    # like a normal website: the home page opens while signed in, and the back button does not sign anyone out
+def test_signed_in_users_stay_signed_in_and_skip_login_pages():
+    # like most websites: the back button never signs anyone out; a signed-in user who reaches the home page
+    # or a login page (also with the back button) goes to their own start page
     app.config['TESTING'] = True
     back = {'Sec-Fetch-Mode': 'navigate'}
     with app.test_client() as client:
         with client.session_transaction() as s:
             s['expert_authenticated'] = True
-        r = client.get('/', headers=back)
-        assert r.status_code == 200 and 'عرض الحالات' in r.get_data(as_text=True)
-        r = client.get('/expert/login', headers=back)
-        assert r.status_code == 302 and '/expert/cases' in r.headers['Location']
+        for page in ('/', '/expert/login', '/login'):
+            r = client.get(page, headers=back)
+            assert r.status_code == 302 and '/expert/cases' in r.headers['Location'], page
+        assert client.get('/expert/rules', headers=back).status_code == 200
         with client.session_transaction() as s:
             assert s.get('expert_authenticated')
 
