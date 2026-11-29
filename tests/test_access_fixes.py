@@ -67,6 +67,19 @@ def test_signed_in_user_stays_on_their_start_page():
             assert s.get('expert_authenticated')
 
 
+def test_signed_in_expert_on_a_party_page_sees_no_session_message():
+    # an expert who reaches a party page (e.g. with the back button) goes to the cases page with no
+    # "session ended" message, since the session did not end
+    app.config['TESTING'] = True
+    with app.test_client() as client:
+        with client.session_transaction() as s:
+            s['expert_authenticated'] = True
+        r = client.get('/dashboard')
+        assert r.status_code == 302 and '/expert/cases' in r.headers['Location']
+        with client.session_transaction() as s:
+            assert not s.get('_flashes')
+
+
 def test_back_button_after_signing_out_goes_home():
     app.config['TESTING'] = True
     with app.test_client() as client:
