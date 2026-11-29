@@ -50,7 +50,6 @@
         if (/[^A-Za-z0-9]/.test(v)) return 'المعرّف حروف إنجليزية وأرقام فقط، بدون مسافات أو رموز.';
         return v.length >= 4 && v.length <= 32 ? '' : 'المعرّف من 4 إلى 32 حرفًا إنجليزيًا أو رقمًا.';
       case 'full_name':
-        if (isExpertSignUp) return v.length >= 3 ? '' : 'يرجى إدخال الاسم الكامل.';
         return v.split(/\s+/).length >= 3 ? '' : 'الاسم الثلاثي مطلوب: الاسم الأول واسم الأب واسم العائلة.';
       case 'date_of_birth': case 'birth_date': {
         const a = age(v);
