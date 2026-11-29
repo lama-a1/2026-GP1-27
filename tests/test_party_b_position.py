@@ -91,3 +91,17 @@ def test_description_parts_are_saved_in_accident_case_and_shown_again():
         with c.session_transaction() as s: s['uid']=a; s['csrf']='t'
         page=c.get(f'/cases/{cid}/steps/4').data.decode()
     assert '&#34;who&#34;: &#34;other&#34;' in page or '"who": "other"' in page
+
+def test_description_of_500_characters_with_line_breaks_is_accepted():
+    # the page counts a line break as one character, the browser sends it as two (\r\n): 500 must still pass
+    app.config['TESTING']=True
+    with module.conn() as db:
+        a,_=factory.make_party(db,'Long Description')
+        cid=factory.make_case(db,a,progress=3,with_vehicles=True)
+    text=('أ'*249)+'\r\n'+('ب'*250)   # 500 characters on the page
+    with app.test_client() as c:
+        with c.session_transaction() as s: s['uid']=a; s['csrf']='t'
+        r=c.post(f'/cases/{cid}/steps/4',data={'csrf_token':'t','pos':'REAR','rcase':'normal','zone':'front','description':text})
+        assert '/steps/5' in r.headers.get('Location',''), r.headers.get('Location')
+    with module.conn() as db:
+        assert len(db.execute('SELECT party_a_description_text AS t FROM accident_case WHERE case_id=?',(cid,)).fetchone()['t'])==500
