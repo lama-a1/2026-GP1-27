@@ -10,8 +10,7 @@
     </div>
   </aside>
   <section class="siyaq-auth-card">
-    <a href="{{url_for('login')}}" class="auth-back">→ العودة لتسجيل الدخول</a>
-    <div class="auth-heading"><h1>دخول الخبير المختص</h1><p>مخصص للخبراء المصرح لهم لمراجعة البلاغات.</p></div>
+    <div class="auth-heading"><h1>دخول الخبير المختص</h1><p>تسجيل دخول خاص للمصرّح لهم. عرض الحالات فقط.</p></div>
     {% with msgs=get_flashed_messages(with_categories=true) %}{% for category,message in msgs %}<div class="auth-inline-alert {{category}}" role="alert">{{message}}</div>{% endfor %}{% endwith %}
     <form method="post" class="siyaq-auth-form siyaq-validated-form">
       <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
