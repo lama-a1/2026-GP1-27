@@ -296,15 +296,12 @@ function showFilename(input){
     return e;
   }
   form.password.addEventListener('input',paintMeter);
-  // each field shows its error while typing (after a short pause) or when the user leaves it
-  let timer;
+  // each field shows its error at once while typing, or when the user leaves it
   form.addEventListener('input',ev=>{
-    clearTimeout(timer);
     const name=ev.target.name;
     if(ev.target.value)touched.add(name);
     if(name==='password'&&form.confirm_password.value)touched.add('confirm_password');
-    const e=errors();
-    if(!e[name])paint(); else timer=setTimeout(paint,450);
+    paint();
   });
   form.addEventListener('focusout',ev=>{if(ev.target.name){touched.add(ev.target.name);paint();}});
   form.addEventListener('change',ev=>{if(ev.target.type==='date'){touched.add(ev.target.name);paint();}});
