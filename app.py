@@ -22,6 +22,8 @@ DATABASE_URL=os.getenv('DATABASE_URL','').strip()
 DB=Path(os.getenv('DATABASE_PATH', '/tmp/siyaq.db' if os.getenv('VERCEL') else str(BASE/'siyaq.db')))
 UPLOAD=Path('/tmp/siyaq_uploads') if os.getenv('VERCEL') else BASE/'uploads'
 UPLOAD.mkdir(parents=True,exist_ok=True)
+# an email address: no spaces or commas, and a domain that ends with letters (example: name@ksu.edu.sa)
+EMAIL_RE=r'[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}'
 ALLOWED={'mp4','mov','avi','webm','mkv'}
 VIDEO_MAX_BYTES = 200 * 1024 * 1024
 VIDEO_MIME = {'mp4':'video/mp4','mov':'video/quicktime','avi':'video/x-msvideo','webm':'video/webm','mkv':'video/x-matroska'}
@@ -693,6 +695,7 @@ def registration_errors(name,nid,phone,birth,password,confirm):
         try:
             born=datetime.strptime(birth,'%Y-%m-%d').date()
             if born>datetime.now().date(): errors.append('تاريخ الميلاد لا يمكن أن يكون في المستقبل.')
+            elif born.year<1900: errors.append('سنة الميلاد غير صحيحة.')
             elif age_on(born)<MIN_AGE: errors.append('يجب أن يكون عمرك 18 سنة أو أكثر لإنشاء حساب.')
         except ValueError: errors.append('تاريخ الميلاد غير صالح.')
     if len(password)<8 or not re.search(r'[A-Za-z\u0600-\u06FF]',password) or not re.search(r'\d',password): errors.append('كلمة المرور يجب أن تحتوي على 8 أحرف على الأقل، منها حرف ورقم.')
@@ -712,7 +715,7 @@ def register():
         email=request.form.get('email','').strip().lower()
         password=request.form.get('password','')
         errors=registration_errors(name,nid,phone,birth,password,request.form.get('confirm_password',''))
-        if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',email) or len(email)>254: errors.append('البريد الإلكتروني غير صالح.')
+        if not re.fullmatch(EMAIL_RE,email) or len(email)>254: errors.append('البريد الإلكتروني غير صالح.')
         if errors:
             for error in errors: flash(error,'error')
         else:
@@ -1133,7 +1136,7 @@ def invite(case_id):
         flash('يُرجى إرسال بياناتك أولًا قبل دعوة الطرف الثاني.','error')
         return redirect(url_for('case_detail',case_id=case_id))
     recipient_email=request.form.get('recipient_email','').strip().lower()
-    if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',recipient_email) or len(recipient_email)>254:
+    if not re.fullmatch(EMAIL_RE,recipient_email) or len(recipient_email)>254:
         flash('البريد الإلكتروني للطرف الثاني غير صحيح.','error')
         return redirect(url_for('case_detail',case_id=case_id))
     if current_user()['email'].strip().lower()==recipient_email:
@@ -1730,7 +1733,7 @@ def profile():
         action=request.form.get('action')
         if action=='email_request':
             new_email=request.form.get('email','').strip().lower()
-            if not re.fullmatch(r'[^\s@]+@[^\s@]+\.[^\s@]+',new_email) or len(new_email)>254: flash('البريد الإلكتروني غير صالح.','error')
+            if not re.fullmatch(EMAIL_RE,new_email) or len(new_email)>254: flash('البريد الإلكتروني غير صالح.','error')
             elif new_email==current_user()['email'].strip().lower(): flash('هذا هو بريدك الحالي.','error')
             else:
                 with conn() as c: taken=c.execute('SELECT 1 FROM accident_party WHERE email=?',(new_email,)).fetchone()
@@ -1766,6 +1769,7 @@ def profile():
             try:
                 born=datetime.strptime(birth,'%Y-%m-%d').date()
                 if born>datetime.now().date(): errors.append('تاريخ الميلاد لا يمكن أن يكون في المستقبل.')
+                elif born.year<1900: errors.append('سنة الميلاد غير صحيحة.')
                 elif age_on(born)<MIN_AGE: errors.append('يجب أن يكون عمرك 18 سنة أو أكثر.')
             except ValueError: errors.append('تاريخ الميلاد غير صالح.')
             current={'full_name':u['full_name'],'national_id':u['national_id'],'phone':u['phone'],'date_of_birth':u['birth_date']}

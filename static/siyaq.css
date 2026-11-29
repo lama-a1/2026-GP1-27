@@ -669,3 +669,14 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .siyaq-toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px);background:#163426;color:#fff;padding:12px 20px;border-radius:12px;
   font-weight:600;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:9999}
 .siyaq-toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* expert sign-up: the verify button looks like the other main buttons */
+.expert-verify-btn{background:#006c35;border-color:#006c35;color:#fff;min-height:49px;border-radius:10px;font-size:16px}
+.expert-verify-btn:hover{background:#00542a}
+/* sign-up form: one column when the card is narrow, and less empty space on phones */
+@media(max-width:900px){.identity-grid{grid-template-columns:1fr}}
+@media(max-width:530px){
+  .identity-grid{gap:6px}
+  .siyaq-auth-form label{margin:8px 0}
+  .pw-rules{gap:4px 12px}
+}

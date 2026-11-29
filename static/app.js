@@ -263,6 +263,7 @@ function showFilename(input){
       let age=t.getFullYear()-b.getFullYear();
       if(t.getMonth()<b.getMonth()||(t.getMonth()===b.getMonth()&&t.getDate()<b.getDate()))age--;
       if(b>t)e.birth_date='تاريخ الميلاد لا يمكن أن يكون في المستقبل.';
+      else if(b.getFullYear()<1900)e.birth_date='سنة الميلاد غير صحيحة.';
       else if(age<18)e.birth_date='يجب أن يكون عمرك 18 سنة أو أكثر.';
     }
     const nid=digits(form.national_id.value);
@@ -270,7 +271,7 @@ function showFilename(input){
     else if(!/^[12]\d{9}$/.test(nid))e.national_id='يجب أن يبدأ بـ 1 (هوية) أو 2 (إقامة) ويتكون من 10 أرقام.';
     const email=form.email.value.trim();
     if(!email)e.email='البريد الإلكتروني مطلوب.';
-    else if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email))e.email='صيغة البريد غير صحيحة، مثال: name@example.com';
+    else if(!/^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/.test(email))e.email='صيغة البريد غير صحيحة، مثال: name@example.com';
     const phone=digits(form.phone.value);
     if(!phone)e.phone='رقم الجوال مطلوب.';
     else if(!/^05\d{8}$/.test(phone))e.phone='رقم الجوال يجب أن يبدأ بـ 05 ويتكون من 10 أرقام.';

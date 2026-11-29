@@ -3,7 +3,7 @@
 // Fields that already have their own live check (plate, car year, sign-up, new case, accident description) are skipped.
 (function () {
   const toEn = v => String(v).replace(/[٠-٩]/g, d => '٠١٢٣٤٥٦٧٨٩'.indexOf(d));
-  const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const EMAIL = /^[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}$/;
   const PARTY_PW = 'كلمة المرور يجب أن تحتوي على 8 أحرف على الأقل، منها حرف ورقم.';
 
   function age(value) {
@@ -55,6 +55,7 @@
       case 'date_of_birth': case 'birth_date': {
         const a = age(v);
         if (a.future) return 'تاريخ الميلاد لا يمكن أن يكون في المستقبل.';
+        if (new Date(v + 'T00:00').getFullYear() < 1900) return 'سنة الميلاد غير صحيحة.';
         return a.years >= 18 ? '' : 'يجب أن يكون العمر 18 سنة أو أكثر.';
       }
       case 'password': case 'next': {
