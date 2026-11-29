@@ -16,7 +16,7 @@
       <p>{{ 'بياناتك تُدخل مرة واحدة وتُستخدم في البلاغات القادمة.' if mode=='register' else 'تسجيل الدخول لمتابعة البلاغات أو بدء بلاغ جديد.' }}</p>
     </div>
     {% with msgs=get_flashed_messages(with_categories=true) %}{% for category,message in msgs %}<div class="auth-inline-alert {{category}}" role="alert">{{message}}</div>{% endfor %}{% endwith %}
-    <form method="post" id="identity-form" class="siyaq-auth-form {{'explain-errors' if mode=='register' else 'siyaq-validated-form'}}" {% if mode=='register' %}novalidate{% endif %}>
+    <form method="post" id="identity-form" class="siyaq-auth-form {{'explain-errors' if mode=='register' else 'siyaq-validated-form'}}" {% if mode=='register' %}novalidate{% else %}data-replace-history{% endif %}>
       <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
       {% if mode=='register' %}
       <div class="identity-grid">
