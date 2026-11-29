@@ -372,7 +372,8 @@
       <div class="wizardfooter">
         {% if not party.completed %}
         <div class="footer-start">
-          <a class="btn secondary" href="{{url_for('wizard',case_id=case.id,step=step-1) if step>1 else (url_for('edit_case',case_id=case.id) if is_a else url_for('dashboard'))}}">السابق</a>
+          {# "Previous" only moves between the steps: party B has no step before step 1 (the accident details are party A's) #}
+          {% if step>1 or is_a %}<a class="btn secondary" href="{{url_for('wizard',case_id=case.id,step=step-1) if step>1 else url_for('edit_case',case_id=case.id)}}">السابق</a>{% endif %}
           {% if is_a %}<button type="submit" form="cancel-case-form" class="btn danger" formnovalidate data-confirm="سيتم حذف البلاغ وجميع بياناته نهائيًا. تأكيد إلغاء البلاغ؟" data-confirm-ok="إلغاء البلاغ" data-confirm-cancel="رجوع"><i data-lucide="x-circle"></i> إلغاء البلاغ</button>{% endif %}
         </div>
         {% endif %}

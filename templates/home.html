@@ -10,7 +10,7 @@
 <section class="siyaq-scope" id="workflow"><div class="siyaq-scope-header"><span>كيف يعمل سياق؟</span><h2>تحليل مفهوم، خطوة بخطوة</h2></div>
 <div class="siyaq-steps">
 {% for item, icon in [('التقديم','file-check'),('الأدلة','video'),('التحليل','scan-search'),('نسبة مقترحة','percent'),('مراجعة الخبير','user-check'),('قرار معتمد','badge-check')] %}
-<div class="siyaq-step"><div class="siyaq-circle {% if loop.index<=2 %}done{% endif %}"><i data-lucide="{{icon}}"></i></div><b>{{item}}</b></div>{% if not loop.last %}<div class="siyaq-connector"></div>{% endif %}
+<div class="siyaq-step"><div class="siyaq-circle"><i data-lucide="{{icon}}"></i></div><b>{{item}}</b></div>{% if not loop.last %}<div class="siyaq-connector"></div>{% endif %}
 {% endfor %}</div>
 <div class="siyaq-eligibility"><div><i data-lucide="circle-check"></i> &nbsp; حوادث بسيطة بدون إصابات</div><div><i data-lucide="circle-check"></i> &nbsp; أضرار مادية فقط</div><div><i data-lucide="circle-check"></i> &nbsp; تصادم خلفي أو تغيير مسار</div><div><i data-lucide="circle-check"></i> &nbsp; ظروف رؤية واضحة</div></div>
 <p class="siyaq-scope-note"><i data-lucide="triangle-alert"></i> &nbsp; سياق أداة مساندة ولا يحل محل إجراءات الإبلاغ الرسمية أو قرار المختص.</p>

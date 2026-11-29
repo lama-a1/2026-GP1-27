@@ -48,10 +48,11 @@
       <a href="{{ url_for('expert_rules') }}">القواعد</a>
         <form method="post" action="{{ url_for('expert_logout') }}" class="inline" data-replace-history><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="linkbtn" type="submit">تسجيل الخروج</button></form>
       {% elif user %}
+        <!-- the tasks first (home, a new case, my cases), then the account (settings, sign out) -->
         <a href="{{ url_for('dashboard') }}">الرئيسية</a>
+        <a href="{{ url_for('new_case') }}">بلاغ جديد</a>
         <a href="{{ url_for('cases_page') }}">بلاغاتي</a>
         <a href="{{ url_for('profile') }}">إعدادات الحساب</a>
-        <a href="{{ url_for('new_case') }}">بلاغ جديد</a>
         <form method="post" action="{{ url_for('logout') }}" class="inline" data-replace-history><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="linkbtn" type="submit">تسجيل الخروج</button></form>
       {% else %}
         {% if request.endpoint != 'login' %}<a class="nav-guest-login" href="{{ url_for('login') }}">تسجيل الدخول</a>{% endif %}
@@ -92,8 +93,8 @@
         <a href="{{url_for('expert_cases')}}">الحالات</a>
       <a href="{{ url_for('expert_rules') }}">القواعد</a>
       {% elif user %}
-        <a href="{{url_for('cases_page')}}">بلاغاتي</a>
         <a href="{{url_for('new_case')}}">بلاغ جديد</a>
+        <a href="{{url_for('cases_page')}}">بلاغاتي</a>
         <a href="{{url_for('profile')}}">إعدادات الحساب</a>
       {% else %}
         <a href="{{url_for('home')}}">الرئيسية</a>

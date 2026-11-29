@@ -639,6 +639,11 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .wizardhero.hero-compact h1{font-size:20px;margin:0}
 .wizardhero.hero-compact p{margin:3px 0 0}
 .wizardhero.hero-compact>a.hero-back{order:0;padding:7px 12px;flex-shrink:0}
+/* the title sits in the middle of the box; the back button stays at the side (three columns, the third one empty) */
+.wizardhero.hero-compact{display:grid;grid-template-columns:1fr auto 1fr}
+.wizardhero.hero-compact>a.hero-back{grid-column:1;grid-row:1;justify-self:start}
+.wizardhero.hero-compact>div{grid-column:2;grid-row:1;text-align:center}
+@media(max-width:600px){.wizardhero.hero-compact{grid-template-columns:auto 1fr}.wizardhero.hero-compact>div{text-align:right}}
 /* step heading: the icon sits level with the title (the green line), not with the title and its subtitle */
 .wizardtitle{align-items:flex-start}
 .wizardtitle .roundicon.mini{margin-top:-1px}

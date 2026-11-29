@@ -1074,7 +1074,10 @@ def case_detail(case_id):
     case, party = case_access(case_id)
     if not party:
         return redirect(url_for('dashboard'))
-    return redirect(url_for('wizard', case_id=case_id, step=7 if party['completed'] else 1))
+    # an unfinished case opens at the step after the last one the party completed, so "Previous" leads back
+    # through what they already filled in
+    step=7 if party['completed'] else max(1,min((party['progress'] or 0)+1,6))
+    return redirect(url_for('wizard', case_id=case_id, step=step))
 
 @app.post('/cases/<case_id>/cancel')
 @login_required
