@@ -14,7 +14,7 @@
   <label>تاريخ الميلاد<input type="date" name="date_of_birth" value="{{user.birth_date or ''}}" required></label>
   <label>رقم الجوال<input name="phone" value="{{user.phone or ''}}" required inputmode="numeric" maxlength="10" dir="ltr"></label>
   <!-- the password field stays greyed out until the national ID is changed -->
-  <label id="id-password" class="id-password-field">كلمة المرور الحالية <small>(لتغيير رقم الهوية / الإقامة)</small><input type="password" name="current" dir="ltr" autocomplete="current-password" disabled></label>
+  <label id="id-password" class="id-password-field">كلمة المرور الحالية <small>(مطلوبة لتأكيد تغيير رقم الهوية / الإقامة)</small><input type="password" name="current" dir="ltr" autocomplete="current-password" disabled></label>
   <div style="grid-column:1/-1"><button class="btn primary">حفظ البيانات</button></div>
 </form>
 <style>.id-password-field input:disabled{background:#eef1ef;border-color:#dfe5e1;color:#9aa6a0;cursor:not-allowed}</style>
@@ -25,6 +25,8 @@
   // enable the password field only while the national ID differs from the saved one
   function update(){
     var on=changed(); pass.disabled=!on; pass.required=on;
+    // the password field shows only once the ID is changed, so it does not look like a broken field
+    document.getElementById('id-password').hidden=!on;
     if(!on) pass.value='';
   }
   id.addEventListener('input',update);

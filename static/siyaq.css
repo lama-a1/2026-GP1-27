@@ -680,3 +680,6 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
   .siyaq-auth-form label{margin:8px 0}
   .pw-rules{gap:4px 12px}
 }
+
+/* the current password under the national ID shows only after the ID is changed */
+.id-password-field[hidden]{display:none!important}
