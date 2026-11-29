@@ -51,13 +51,21 @@ def test_old_prefixed_expert_name_is_migrated():
         assert not db.execute('SELECT 1 FROM authorized_expert WHERE username=?', ('expert_' + name,)).fetchone()
 
 
-def test_signed_in_expert_does_not_see_the_party_login_page():
+def test_signed_in_user_on_a_login_page_gets_the_back_button_script():
+    # a signed-in user on a login page: the page script signs them out when the page was reached with the
+    # back button, and otherwise sends them to their own start page
     app.config['TESTING'] = True
     with app.test_client() as client:
         with client.session_transaction() as s:
             s['expert_authenticated'] = True
-        r = client.get('/login')
-        assert r.status_code == 302 and '/expert/cases' in r.headers['Location']
+        for page in ('/login', '/expert/login'):
+            text = client.get(page).get_data(as_text=True)
+            assert 'back_forward' in text and "location.replace('/expert/cases')" in text and '/expert/logout' in text, page
+        # sign-up pages and the home page still send a signed-in user to their own pages
+        assert '/expert/cases' in client.get('/').headers['Location']
+        assert '/expert/cases' in client.get('/expert/register').headers['Location']
+    with app.test_client() as client:
+        assert 'back_forward' not in client.get('/login').get_data(as_text=True)
 
 
 def test_back_button_after_signing_out_goes_home():
@@ -71,26 +79,8 @@ def test_back_button_after_signing_out_goes_home():
         for page in ('/expert/cases', '/expert/rules', '/dashboard'):
             r = client.get(page)
             assert r.status_code == 302 and r.headers['Location'].endswith('/'), page
-        back = {'Sec-Fetch-Mode': 'navigate'}
-        assert client.get('/expert/login', headers=back).headers['Location'].endswith('/')
-        # a login link the user clicks still opens the login page
-        assert client.get('/expert/login', headers={**back, 'Sec-Fetch-User': '?1'}).status_code == 200
-
-
-def test_signed_in_users_stay_signed_in_and_skip_login_pages():
-    # like most websites: the back button never signs anyone out; a signed-in user who reaches the home page
-    # or a login page (also with the back button) goes to their own start page
-    app.config['TESTING'] = True
-    back = {'Sec-Fetch-Mode': 'navigate'}
-    with app.test_client() as client:
-        with client.session_transaction() as s:
-            s['expert_authenticated'] = True
-        for page in ('/', '/expert/login', '/login'):
-            r = client.get(page, headers=back)
-            assert r.status_code == 302 and '/expert/cases' in r.headers['Location'], page
-        assert client.get('/expert/rules', headers=back).status_code == 200
-        with client.session_transaction() as s:
-            assert s.get('expert_authenticated')
+        # the login page opens normally
+        assert client.get('/expert/login', headers={'Sec-Fetch-Mode': 'navigate'}).status_code == 200
 
 
 def test_login_answer_lets_the_page_replace_the_login_page_in_history():
