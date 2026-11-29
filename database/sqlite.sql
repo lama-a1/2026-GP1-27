@@ -54,7 +54,7 @@ CREATE TABLE IF NOT EXISTS detected_event (
 
 CREATE TABLE IF NOT EXISTS involvement (
             event_id BIGINT NOT NULL REFERENCES detected_event(event_id) ON DELETE CASCADE,
-            vehicle_id BIGINT REFERENCES vehicle(vehicle_id),
+            vehicle_id BIGINT NOT NULL REFERENCES vehicle(vehicle_id),
             vehicle_role TEXT NOT NULL CHECK (vehicle_role IN ('ACTOR','AFFECTED')), track_id TEXT NOT NULL,
             PRIMARY KEY (event_id,vehicle_role), UNIQUE (event_id));
 

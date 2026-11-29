@@ -67,10 +67,10 @@ def statements(postgres=False):
             video_id BIGINT NOT NULL REFERENCES dashcam_video(video_id) ON DELETE CASCADE)''',
         # Involved: each event is linked to one vehicle, the other party's car (always visible in the video).
         # vehicle_role: ACTOR = that car did the event, AFFECTED = the recording car did it.
-        # vehicle_id is filled when both parties have submitted (the other party's car is known then).
+        # vehicle_id is required: the analysis runs only after both parties have submitted, so that car is known.
         '''CREATE TABLE IF NOT EXISTS involvement (
             event_id BIGINT NOT NULL REFERENCES detected_event(event_id) ON DELETE CASCADE,
-            vehicle_id BIGINT REFERENCES vehicle(vehicle_id),
+            vehicle_id BIGINT NOT NULL REFERENCES vehicle(vehicle_id),
             vehicle_role TEXT NOT NULL CHECK (vehicle_role IN ('ACTOR','AFFECTED')), track_id TEXT NOT NULL,
             PRIMARY KEY (event_id,vehicle_role), UNIQUE (event_id))''',
         '''CREATE TABLE IF NOT EXISTS bounding_box (
@@ -153,7 +153,9 @@ def vehicle_versions(postgres):
     # removed, its row is kept unchanged for that case (is_current = 0) and the new details get a new row.
     # An existing PostgreSQL database gets the column here; an existing SQLite file gets it in app.init_db.
     if not postgres: return []
-    return ['ALTER TABLE vehicle ADD COLUMN IF NOT EXISTS is_current INTEGER NOT NULL DEFAULT 1 CHECK (is_current IN (0,1))']
+    return ['ALTER TABLE vehicle ADD COLUMN IF NOT EXISTS is_current INTEGER NOT NULL DEFAULT 1 CHECK (is_current IN (0,1))',
+            # Involved is 1..1 on the vehicle side: an existing database gets NOT NULL here
+            'ALTER TABLE involvement ALTER COLUMN vehicle_id SET NOT NULL']
 
 
 def relationship_guards(postgres):

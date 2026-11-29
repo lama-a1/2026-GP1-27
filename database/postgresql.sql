@@ -54,7 +54,7 @@ CREATE TABLE IF NOT EXISTS detected_event (
 
 CREATE TABLE IF NOT EXISTS involvement (
             event_id BIGINT NOT NULL REFERENCES detected_event(event_id) ON DELETE CASCADE,
-            vehicle_id BIGINT REFERENCES vehicle(vehicle_id),
+            vehicle_id BIGINT NOT NULL REFERENCES vehicle(vehicle_id),
             vehicle_role TEXT NOT NULL CHECK (vehicle_role IN ('ACTOR','AFFECTED')), track_id TEXT NOT NULL,
             PRIMARY KEY (event_id,vehicle_role), UNIQUE (event_id));
 
@@ -131,6 +131,8 @@ CREATE INDEX IF NOT EXISTS vehicle_owner_idx ON vehicle(national_id);
 CREATE INDEX IF NOT EXISTS dashcam_case_idx ON dashcam_video(case_id);
 
 ALTER TABLE vehicle ADD COLUMN IF NOT EXISTS is_current INTEGER NOT NULL DEFAULT 1 CHECK (is_current IN (0,1));
+
+ALTER TABLE involvement ALTER COLUMN vehicle_id SET NOT NULL;
 
 CREATE OR REPLACE FUNCTION participates_max_two_check() RETURNS trigger LANGUAGE plpgsql AS $$
                 BEGIN

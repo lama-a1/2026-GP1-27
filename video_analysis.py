@@ -470,6 +470,13 @@ def save_result(h, c, video_id, result):
     # analysing again replaces the old events (their involvement and boxes are deleted with them)
     c.execute('DELETE FROM detected_event WHERE video_id=?', (video_id,))
     tracks = result.get('tracks', {})
+    # the other party's car (the party who did not upload this video). The analysis runs only after both
+    # parties have submitted, so that car is always known here and every event is saved with it (Involved 1..1)
+    car = c.execute('''SELECT i.vehicle_id FROM involves i JOIN vehicle ve ON ve.vehicle_id=i.vehicle_id
+                       JOIN dashcam_video dv ON dv.case_id=i.case_id
+                       WHERE dv.video_id=? AND ve.national_id<>dv.national_id''', (video_id,)).fetchone()
+    if not car:
+        raise RuntimeError('The other party has not added their vehicle yet')
     other = result.get('vehicle_b')  # track of the other party's car in this video
     for e in result['events']:
         # every saved event is linked to the other party's car, which is always visible in the video:
@@ -491,12 +498,11 @@ def save_result(h, c, video_id, result):
                                      VALUES(?,?,?,?,?)''',
                                (e['type'], json.dumps(value, ensure_ascii=False), e['start_t'], e['end_t'], video_id),
                                key='event_id')
-        c.execute('INSERT INTO involvement(event_id,vehicle_role,track_id) VALUES(?,?,?)', (event_id, role, str(tid)))
+        c.execute('INSERT INTO involvement(event_id,vehicle_id,vehicle_role,track_id) VALUES(?,?,?,?)',
+                  (event_id, car['vehicle_id'], role, str(tid)))
         for b in (boxes[0], boxes[-1]) if len(boxes) > 1 else boxes:
             c.execute('INSERT INTO bounding_box(event_id,vehicle_role,bounding_box) VALUES(?,?,?)',
                       (event_id, role, json.dumps({'frame': b[0], 'box': b[1:]})))
-    case_id = c.execute('SELECT case_id FROM dashcam_video WHERE video_id=?', (video_id,)).fetchone()['case_id']
-    link_vehicles(c, case_id)
     c.execute("UPDATE video_analysis SET status='done', result_json=?, engine_version=?, error=NULL, finished_at=? WHERE video_id=?",
               (json.dumps(result, ensure_ascii=False), result.get('version'), _now(), video_id))
 
