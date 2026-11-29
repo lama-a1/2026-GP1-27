@@ -659,3 +659,13 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 .pw-rules li.met::before{border:0;background:#1e6840 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat}
 .pw-rules.tried li:not(.met){color:#b3261e}
 .pw-rules.tried li:not(.met)::before{border-color:#b3261e}
+
+/* confirm window and short messages in the site's design */
+.siyaq-confirm{border:0;border-radius:16px;padding:24px;max-width:380px;width:calc(100% - 32px);box-shadow:0 20px 60px rgba(15,40,28,.25);direction:rtl;text-align:right}
+.siyaq-confirm::backdrop{background:rgba(15,30,22,.45)}
+.siyaq-confirm-text{margin:0 0 20px;font-size:16px;font-weight:600;line-height:1.7;color:#163426}
+.siyaq-confirm-actions{display:flex;gap:10px;justify-content:flex-start}
+.siyaq-confirm-actions .btn{min-height:44px;min-width:110px}
+.siyaq-toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,20px);background:#163426;color:#fff;padding:12px 20px;border-radius:12px;
+  font-weight:600;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.2);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;z-index:9999}
+.siyaq-toast.show{opacity:1;transform:translate(-50%,0)}

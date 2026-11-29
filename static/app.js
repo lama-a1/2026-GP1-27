@@ -1,5 +1,49 @@
 // copy the invite link
-function copyInvite(){const el=document.getElementById('inviteLink');if(!el)return;navigator.clipboard.writeText(el.value).then(()=>alert('تم نسخ رابط الدعوة')).catch(()=>{el.select();document.execCommand('copy');alert('تم نسخ الرابط')})}
+function copyInvite(){const el=document.getElementById('inviteLink');if(!el)return;navigator.clipboard.writeText(el.value).then(()=>siyaqToast('تم نسخ رابط الدعوة')).catch(()=>{el.select();document.execCommand('copy');siyaqToast('تم نسخ الرابط')})}
+// a short message at the bottom of the page that goes away by itself (instead of the browser's alert box)
+function siyaqToast(text){
+  let box=document.getElementById('siyaq-toast');
+  if(!box){box=document.createElement('div');box.id='siyaq-toast';box.className='siyaq-toast';box.setAttribute('role','status');box.setAttribute('aria-live','polite');document.body.appendChild(box);}
+  box.textContent='✓ '+text;box.classList.add('show');
+  clearTimeout(box._t);box._t=setTimeout(()=>box.classList.remove('show'),2600);
+}
+// confirming a delete or cancel in a window with the site's design (instead of the browser's confirm box)
+(function(){
+  let dlg;
+  function ask(message,okText,cancelText){
+    if(!dlg){
+      dlg=document.createElement('dialog');dlg.className='siyaq-confirm';
+      dlg.innerHTML='<p class="siyaq-confirm-text" id="siyaq-confirm-text"></p><div class="siyaq-confirm-actions"><button type="button" class="btn secondary" value="no"></button><button type="button" class="btn danger" value="yes"></button></div>';
+      dlg.setAttribute('aria-labelledby','siyaq-confirm-text');
+      document.body.appendChild(dlg);
+      dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close('no');});
+    }
+    dlg.querySelector('p').textContent=message;
+    const [no,yes]=dlg.querySelectorAll('button');
+    no.textContent=cancelText||'رجوع';yes.textContent=okText||'تأكيد';
+    return new Promise(resolve=>{
+      no.onclick=()=>dlg.close('no');yes.onclick=()=>dlg.close('yes');
+      dlg.onclose=()=>resolve(dlg.returnValue==='yes');
+      dlg.returnValue='no';dlg.showModal();no.focus();
+    });
+  }
+  // a button that sends a form after confirming
+  document.addEventListener('click',async e=>{
+    const btn=e.target.closest('button[data-confirm]');
+    if(!btn)return;
+    if(btn.dataset.confirmed){delete btn.dataset.confirmed;return;}
+    e.preventDefault();
+    if(await ask(btn.dataset.confirm,btn.dataset.confirmOk,btn.dataset.confirmCancel)){btn.dataset.confirmed='1';btn.click();}
+  },true);
+  // a form that is sent after confirming
+  document.addEventListener('submit',async e=>{
+    const form=e.target;
+    if(!form.matches('form[data-confirm]'))return;
+    if(form.dataset.confirmed)return;
+    e.preventDefault();
+    if(await ask(form.dataset.confirm,form.dataset.confirmOk,form.dataset.confirmCancel)){form.dataset.confirmed='1';form.submit();}
+  },true);
+})();
 // show the name of the chosen video
 function showFilename(input){
   const el=document.getElementById('filename');

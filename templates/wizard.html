@@ -238,7 +238,7 @@
           <div class="video-saved-actions">
             <span class="pill">تم الرفع</span>
             {% if not party.completed %}
-            <button type="submit" form="delete-video-{{v.id}}" class="btn secondary video-delete-btn" onclick="return confirm('حذف هذا الفيديو نهائيًا؟')">حذف الفيديو <i data-lucide="trash-2"></i></button>
+            <button type="submit" form="delete-video-{{v.id}}" class="btn secondary video-delete-btn" data-confirm="حذف هذا الفيديو نهائيًا؟" data-confirm-ok="حذف الفيديو">حذف الفيديو <i data-lucide="trash-2"></i></button>
             {% endif %}
           </div>
         </div>
@@ -373,7 +373,7 @@
         {% if not party.completed %}
         <div class="footer-start">
           <a class="btn secondary" href="{{url_for('wizard',case_id=case.id,step=step-1) if step>1 else (url_for('edit_case',case_id=case.id) if is_a else url_for('dashboard'))}}">{{'رجوع' if step==1 else 'السابق'}}</a>
-          {% if is_a %}<button type="submit" form="cancel-case-form" class="btn danger" formnovalidate onclick="return confirm('سيتم حذف البلاغ وجميع بياناته نهائيًا. تأكيد إلغاء البلاغ؟')"><i data-lucide="x-circle"></i> إلغاء البلاغ</button>{% endif %}
+          {% if is_a %}<button type="submit" form="cancel-case-form" class="btn danger" formnovalidate data-confirm="سيتم حذف البلاغ وجميع بياناته نهائيًا. تأكيد إلغاء البلاغ؟" data-confirm-ok="إلغاء البلاغ" data-confirm-cancel="رجوع"><i data-lucide="x-circle"></i> إلغاء البلاغ</button>{% endif %}
         </div>
         {% endif %}
         {% if step!=7 %}
