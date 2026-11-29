@@ -117,6 +117,36 @@
   }
   document.querySelectorAll('input[type=password]').forEach(addEye);
 
+  // the password rules as a list under a new password: each rule turns green once it is met
+  function addRules(input) {
+    if (input.autocomplete === 'current-password' || !['password', 'next'].includes(input.name)) return;
+    if (input.form && input.form.querySelector('[name=authorization_code]')) return;   // first step of the expert sign-up
+    const min = +input.getAttribute('minlength') || 8;
+    const rules = min >= 12
+      ? [[min + ' حرفًا على الأقل', v => v.length >= min]]
+      : [['8 أحرف على الأقل', v => v.length >= 8], ['حرف واحد على الأقل', v => /[A-Za-z\u0600-\u06FF]/.test(v)], ['رقم واحد على الأقل', v => /\d/.test(v)]];
+    const list = document.createElement('ul');
+    list.className = 'pw-rules';
+    list.setAttribute('aria-live', 'polite');
+    rules.forEach(([text]) => { const li = document.createElement('li'); li.textContent = text; list.appendChild(li); });
+    let anchor = input.parentElement.classList.contains('pw-wrap') ? input.parentElement : input, n = anchor.nextElementSibling;
+    while (n && (n.classList.contains('pw-meter') || n.classList.contains('pw-label') || n.tagName === 'SMALL')) { anchor = n; n = n.nextElementSibling; }
+    anchor.insertAdjacentElement('afterend', list);
+    // the rules list replaces the short hint under the field
+    const hint = input.closest('label, [data-pw-strength]') && input.closest('label, [data-pw-strength]').querySelector('.pw-label');
+    if (hint) hint.hidden = true;
+    const update = () => rules.forEach(([, ok], i) => {
+      const met = ok(input.value);
+      list.children[i].classList.toggle('met', met);
+      list.children[i].setAttribute('aria-label', list.children[i].textContent + (met ? ' — متحقق' : ' — غير متحقق'));
+    });
+    input.addEventListener('input', update);
+    input.form && input.form.addEventListener('submit', () => list.classList.add('tried'), true);
+    input._rules = list;
+    update();
+  }
+  document.querySelectorAll('input[name=password], input[name=next]').forEach(addRules);
+
   function errorBox(el) {
     if (el._liveError) return el._liveError;
     const box = document.createElement('span');
@@ -135,6 +165,11 @@
 
   function paint(el, show) {
     const msg = message(el);
+    if (el._rules && el.value) {                     // the rules list under the field already shows what is missing
+      el.setCustomValidity(msg);
+      const box = errorBox(el); box.hidden = true; el.classList.toggle('is-invalid', !!msg && !!el.form.dataset.tried);
+      return msg;
+    }
     el.setCustomValidity(msg);           // keeps the existing "button stays disabled until valid" behaviour in step
     if (!show && msg) return msg;
     const box = errorBox(el);
@@ -167,6 +202,7 @@
     // the browser's own pop-up messages are replaced by the errors under the fields
     form.noValidate = true;
     form.addEventListener('submit', e => {
+      form.dataset.tried = '1';
       let first = null;
       fields.forEach(el => { if (paint(el, true) && !first) first = el; });
       // fields with their own check (plate, year, consent box, video) still use the browser's check

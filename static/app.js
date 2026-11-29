@@ -241,7 +241,9 @@ function showFilename(input){
   function paint(){
     const e=errors();
     form.querySelectorAll('[data-error-for]').forEach(el=>{
-      const msg=(form.dataset.tried||touched.has(el.dataset.errorFor))?(e[el.dataset.errorFor]||''):'';
+      const key=el.dataset.errorFor;
+      // the rules list under the password already shows what is missing while typing
+      const msg=(form.dataset.tried||(touched.has(key)&&key!=='password'))?(e[key]||''):'';
       el.textContent=msg;el.hidden=!msg;
       const input=form.elements[el.dataset.errorFor];
       if(input)input.classList.toggle('is-invalid',!!msg);

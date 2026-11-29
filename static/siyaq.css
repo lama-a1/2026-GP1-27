@@ -650,3 +650,12 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
   border:0;border-radius:8px;background:transparent;color:#5b6b62;cursor:pointer;padding:0}
 .pw-eye:hover{background:rgba(30,104,64,.08);color:#1e6840}
 .pw-eye:focus-visible{outline:2px solid #1e6840;outline-offset:1px}
+
+/* password rules under a new password */
+.pw-rules{list-style:none;margin:8px 0 0;padding:0;display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:#6b7a72}
+.pw-rules li{display:flex;align-items:center;gap:6px}
+.pw-rules li::before{content:"";width:14px;height:14px;border-radius:50%;border:1.5px solid #b8c4bd;box-sizing:border-box;flex:none}
+.pw-rules li.met{color:#1e6840;font-weight:600}
+.pw-rules li.met::before{border:0;background:#1e6840 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 8.5l2.5 2.5L12 5.5' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/12px no-repeat}
+.pw-rules.tried li:not(.met){color:#b3261e}
+.pw-rules.tried li:not(.met)::before{border-color:#b3261e}
