@@ -19,6 +19,23 @@
   </style>
 </head>
 <body class="{% if request.endpoint=='home' %}is-home{% endif %}">
+{% if g.leave_on_back %}
+{# a signed-in user on a login page: reached with the back button -> sign out and show the login page;
+   opened again (link, address, bookmark) -> go to their own start page #}
+<style>body{visibility:hidden}</style>
+<script>
+(function () {
+  var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+  var back = !!(nav && nav.type === 'back_forward');
+  try { if (sessionStorage.getItem('siyaq-back')) back = true; sessionStorage.removeItem('siyaq-back'); } catch (e) {}
+  if (!back) { location.replace('{{ g.leave_on_back.start }}'); return; }
+  var body = new FormData(); body.append('csrf_token', '{{ csrf_token() }}');
+  fetch('{{ g.leave_on_back.logout }}', {method: 'POST', body: body, credentials: 'same-origin', headers: {'X-Replace-History': '1'}})
+    .catch(function () {}).then(function () { location.replace(location.href); });
+})();
+</script>
+<noscript><style>body{visibility:visible}</style></noscript>
+{% endif %}
 <header class="topbar">
   <div class="navwrap">
     <a class="siyaq-logo" href="{{ url_for('dashboard') if user else url_for('expert_cases') if expert_logged_in else url_for('home') }}" aria-label="العودة إلى الرئيسية">
@@ -115,8 +132,7 @@ document.querySelector('.nav-toggle')?.addEventListener('click', function () {
   bar.classList.toggle('nav-open');
   this.setAttribute('aria-expanded', bar.classList.contains('nav-open'));
 });
-// login and sign-out forms: after sending, the next page replaces the form page in the browser history,
-// so the back button goes to the page before the login page (like normal websites) and not back to the form
+// sign-out forms: after sending, the home page replaces the page in the browser history
 document.querySelectorAll('form[data-replace-history]').forEach(function (form) {
   form.addEventListener('submit', function (e) {
     if (e.defaultPrevented || !window.fetch) return;
@@ -130,7 +146,13 @@ document.querySelectorAll('form[data-replace-history]').forEach(function (form) 
 });
 // a page the back button shows from the browser's memory has an old header (for example still showing
 // "sign out" after signing out), so it is loaded again and the site shows the page that fits now
-window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
+// (the mark tells a login page that it was reached with the back button)
+try { sessionStorage.removeItem('siyaq-back'); } catch (e) {}
+window.addEventListener('pageshow', function (e) {
+  if (!e.persisted) return;
+  try { sessionStorage.setItem('siyaq-back', '1'); } catch (err) {}
+  location.reload();
+});
 </script>
 </body>
 </html>
