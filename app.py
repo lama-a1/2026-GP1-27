@@ -874,12 +874,13 @@ def expert_register():
     if request.method == 'POST':
         action = request.form.get('action', 'verify')
         if action == 'verify':
-            full_name = request.form.get('full_name', '').strip()
+            full_name = ' '.join(request.form.get('full_name', '').split())
             supplied_code = request.form.get('authorization_code', '').strip()
             if not configured_code or not hmac.compare_digest(supplied_code, configured_code):
                 flash('تعذر التحقق من رمز التفويض. يرجى التأكد من البيانات.', 'error')
-            elif not 3 <= len(full_name) <= 100:
-                flash('يرجى إدخال الاسم الكامل.', 'error')
+            elif len(full_name.split()) < 3 or len(full_name) > 100:
+                # like the party sign-up: the full name has three parts (first name, father's name, family name)
+                flash('الاسم الثلاثي مطلوب (الاسم الأول واسم الأب واسم العائلة).', 'error')
             else:
                 session['expert_registration'] = {'full_name': full_name, 'verified_at': time.time()}
                 return redirect(url_for('expert_register'))
