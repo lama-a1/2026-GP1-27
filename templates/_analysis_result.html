@@ -29,14 +29,14 @@
     <ol class="va-story">
       {% for it in S['items'] %}
       <li class="st-{{ it.event.type }}">
-        <span class="va-story-t" dir="ltr">{{ it.event.start_t|round(1) }} s</span>
+        <span class="va-story-t" dir="ltr">{{ it.event.start_t|round(1) }} ث</span>
         <span class="va-story-line">{{ it.line }}</span>
         <button type="button" class="va-seek" data-t="{{ it.event.start_t }}"><i data-lucide="play"></i> شاهد</button>
       </li>
       {% endfor %}
     </ol>
     {% else %}<p class="va-muted">لم يُكتشف حدث واضح في هذا الفيديو.</p>{% endif %}
-    {% if S.lanes %}<p class="va-muted">خطا مسار صاحب الفيديو: الأيسر {{ S.lanes[0] }}، والأيمن {{ S.lanes[1] }}.</p>{% endif %}
+    {% if S.lanes %}<p class="va-muted">خطوط مسار صاحب الفيديو: الأيسر {{ S.lanes[0] }}، والأيمن {{ S.lanes[1] }}.</p>{% endif %}
     <p class="va-hint">المسافات والأوقات تقديرية من صورة كاميرا واحدة. هذا الملخص يساعد الخبير، والحكم النهائي له.</p>
   </section>
 
@@ -77,7 +77,7 @@
       <div class="va-event-head">
         <div>
           <h3>{{ event_ar[e.type] }}</h3>
-          <p class="va-muted">{{ vehicle_ar[e.vehicle] }} · <span dir="ltr">{{ e.start_t|round(1) }}{% if e.end_t != e.start_t %} – {{ e.end_t|round(1) }}{% endif %} s</span></p>
+          <p class="va-muted">{{ vehicle_ar[e.vehicle] }} · <span dir="ltr">{{ e.start_t|round(1) }}{% if e.end_t != e.start_t %} – {{ e.end_t|round(1) }}{% endif %} ث</span></p>
         </div>
         <button type="button" class="va-seek" data-t="{{ e.start_t }}"><i data-lucide="play"></i> عرض في الفيديو</button>
       </div>
@@ -107,7 +107,7 @@
       <span class="va-src src-inferred">مستنتج</span> لم يُقس في الوقت المعروض، ومأخوذ من آخر لقطة ظهرت فيها المركبة</p>
     {% for e in result.events %}
     <section class="va-more-part">
-      <h3>{{ event_ar[e.type] }} <small dir="ltr">{{ e.start_t|round(1) }}{% if e.end_t != e.start_t %} – {{ e.end_t|round(1) }}{% endif %} s</small>{% if e.track_id %} <small>· رقم التتبع {{ e.track_id }}</small>{% endif %}</h3>
+      <h3>{{ event_ar[e.type] }} <small dir="ltr">{{ e.start_t|round(1) }}{% if e.end_t != e.start_t %} – {{ e.end_t|round(1) }}{% endif %} ث</small>{% if e.track_id %} <small>· رقم التتبع {{ e.track_id }}</small>{% endif %}</h3>
           {% set SRC = e.sources or {} %}
           {% if SRC.event_end and SRC.event_end.basis == 'inferred' and SRC.event_end.last_tracked_s is defined %}
           <p class="va-src-note">نهاية الحدث ({{ SRC.event_end.time_s }} ث) مستنتجة من لحظة الاصطدام؛ آخر ظهور للمركبة في التتبع عند {{ SRC.event_end.last_tracked_s }} ث.</p>
@@ -133,7 +133,7 @@
   <section class="va-more-part">
     <h3>خطوط المسار</h3>
     {% if lm.visible %}
-    <p>خطا مسار مركبة صاحب الفيديو: الأيسر <strong>{{ value_ar.get(lm.left_line) }}</strong>، والأيمن <strong>{{ value_ar.get(lm.right_line) }}</strong>{% if lm.crossed_line_type %}. الخط الذي قُطع في تغيير المسار: <strong>{{ value_ar.get(lm.crossed_line_type) }}</strong>{% endif %}.</p>
+    <p>خطوط مسار مركبة صاحب الفيديو: الأيسر <strong>{{ value_ar.get(lm.left_line) }}</strong>، والأيمن <strong>{{ value_ar.get(lm.right_line) }}</strong>{% if lm.crossed_line_type %}. الخط الذي قُطع في تغيير المسار: <strong>{{ value_ar.get(lm.crossed_line_type) }}</strong>{% endif %}.</p>
     <p class="va-muted">من نموذج <span dir="ltr">TwinLiteNet</span> لخطوط المسار، ونوع الخط يُقرأ من الطلاء على الطريق في الثواني التي تسبق الاصطدام. «غير واضح» تعني أن الخط مخفي أو باهت ويحتاج تحقق الخبير.</p>
     {% else %}
     <p class="va-muted">لم تظهر خطوط مسار واضحة في الفيديو.</p>
@@ -151,7 +151,7 @@
         <tbody>
         {% for x in result.vehicles|sort(attribute='frames', reverse=True) if x.frames >= 5 or x.role == 'B' %}
           <tr class="{{ 'is-b' if x.role == 'B' }}"><td>{{ x.track_id }}</td><td>{{ 'B' if x.role == 'B' else '—' }}</td><td>{{ value_ar.get(x['class'], x['class']) }}</td>
-            <td dir="ltr">{{ (x.frames / result.video.fps)|round(1) }} s</td><td>{{ val('', x.min_distance_m) }} م</td>
+            <td dir="ltr">{{ (x.frames / result.video.fps)|round(1) }} ث</td><td>{{ val('', x.min_distance_m) }} م</td>
             <td>{{ val('', x.mean_rel_speed_mps) }} م/ث</td><td>{{ value_ar.get(x.longitudinal, '—') }}</td><td>{{ value_ar.get(x.lateral, '—') }}</td></tr>
         {% endfor %}
         </tbody>

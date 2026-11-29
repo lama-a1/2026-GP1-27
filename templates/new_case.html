@@ -6,7 +6,7 @@
   <div class="wizardhero pattern">
     <a href="{{url_for('wizard',case_id=editing.id,step=1) if editing else url_for('dashboard')}}">→ {{'رجوع' if editing else 'العودة للرئيسية'}}</a>
     <h1>{{'تعديل بيانات الحادث' if editing else 'إبلاغ عن حادث'}}</h1>
-    <p>استكمال متطلبات الأهلية ثم بيانات الحادث لبدء الحالة.</p>
+    <p>استكمال متطلبات الأهلية ثم بيانات الحادث لبدء البلاغ.</p>
   </div>
 
   <!-- case form steps -->

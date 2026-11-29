@@ -4,7 +4,7 @@
 <section class="siyaq-profile-panel">
 {% if tab=='personal' %}
 <h2>البيانات الشخصية</h2>
-<p>تظهر هذه البيانات تلقائيًا عند إنشاء حالة جديدة. تعديلها لا يغيّر البلاغات المرسلة سابقًا، فهي تُحفظ ببياناتك وقت إرسالها.</p>
+<p>تظهر هذه البيانات تلقائيًا عند إنشاء بلاغ جديد. تعديلها لا يغيّر البلاغات المرسلة سابقًا، فهي تُحفظ ببياناتك وقت إرسالها.</p>
 <!-- edit the name, national ID, date of birth and phone; the old values are kept with the time of the change -->
 <form method="post" class="identity-grid profile-form" id="personal-form" data-warn-unsaved>
   <input type="hidden" name="csrf_token" value="{{csrf_token()}}">

@@ -800,7 +800,7 @@ def login():
             nxt=request.args.get('next','')
             return redirect(nxt if nxt.startswith('/') and not nxt.startswith('//') else url_for('dashboard'))
         login_failed(key)
-        flash('رقم الهوية الوطنية أو كلمة المرور غير صحيحة.','error')
+        flash('رقم الهوية / الإقامة أو كلمة المرور غير صحيحة.','error')
         return redirect(request.full_path.rstrip('?'))
     return render_template('auth.html',mode='login')
 RESET_LINK_MINUTES=30
@@ -893,9 +893,9 @@ def expert_register():
             password = request.form.get('password', '')
             confirm_password = request.form.get('confirm_password', '')
             if not re.fullmatch(r'[a-z0-9]{4,32}', username):
-                flash('معرّف الخبير يجب أن يكون من ٤ إلى ٣٢ حرفًا إنجليزيًا أو رقمًا، بدون مسافات أو رموز.', 'error')
+                flash('معرّف الخبير يجب أن يكون من 4 إلى 32 حرفًا إنجليزيًا أو رقمًا، بدون مسافات أو رموز.', 'error')
             elif not 12 <= len(password) <= 128:
-                flash('كلمة المرور يجب أن تحتوي على ١٢ حرفًا على الأقل.', 'error')
+                flash('كلمة المرور يجب أن تحتوي على 12 حرفًا على الأقل.', 'error')
             elif password != confirm_password:
                 flash('كلمتا المرور غير متطابقتين.', 'error')
             else:
@@ -1799,7 +1799,7 @@ def profile():
             u=current_user(); old=request.form.get('current',''); new=request.form.get('next','')
             if not check_password_hash(u['password_hash'],old):flash('كلمة المرور الحالية غير صحيحة.','error')
             elif check_password_hash(u['password_hash'],new):flash('لا يمكن استخدام كلمة المرور الحالية. يرجى اختيار كلمة مرور جديدة.','error')    
-            elif len(new)<8 or not re.search(r'[A-Za-z\u0600-\u06FF]',new) or not re.search(r'\d',new):flash('كلمة المرور الجديدة تتطلب ٨ أحرف وحرفًا ورقمًا.','error')
+            elif len(new)<8 or not re.search(r'[A-Za-z\u0600-\u06FF]',new) or not re.search(r'\d',new):flash('كلمة المرور الجديدة تتطلب 8 أحرف وحرفًا ورقمًا.','error')
             elif new!=request.form.get('confirm',''):flash('كلمتا المرور غير متطابقتين.','error')
             else:
                 with conn() as c:c.execute('UPDATE accident_party SET password_hash=? WHERE national_id=?',(generate_password_hash(new),session['uid']))
@@ -1862,6 +1862,21 @@ def cases_page():
 def server_error(e):
     # a short Arabic page instead of the default English error; it does not touch the database
     return render_template('error.html'),500
+
+# Arabic pages for the other errors a user can reach (wrong link, no access, expired form), with a way back home.
+# Requests made by the page's own scripts (JSON) keep the short default answer they expect.
+ERROR_PAGES={
+    400:('انتهت صلاحية الصفحة','يبدو أن الصفحة بقيت مفتوحة مدة طويلة. حدّث الصفحة ثم أعد المحاولة.'),
+    403:('لا تملك صلاحية لهذه الصفحة','هذه الصفحة غير متاحة لحسابك. يمكنك الرجوع إلى الصفحة الرئيسية.'),
+    404:('الصفحة غير موجودة','الرابط غير صحيح أو أن الصفحة لم تعد متاحة.'),
+    405:('الطلب غير مدعوم','لا يمكن فتح هذه الصفحة بهذه الطريقة. ارجع إلى الصفحة الرئيسية وأعد المحاولة.'),
+}
+def friendly_error(e):
+    wants_json=request.path.startswith('/api/') or request.is_json or request.accept_mimetypes.best=='application/json' or bool(request.headers.get('X-CSRF-Token'))
+    if wants_json: return e
+    title,message=ERROR_PAGES[e.code]
+    return render_template('error.html',code=e.code,title=title,message=message),e.code
+for _code in ERROR_PAGES: app.register_error_handler(_code,friendly_error)
 
 @app.get('/health')
 def health():

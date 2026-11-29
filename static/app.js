@@ -249,7 +249,7 @@ function showFilename(input){
   function paintMeter(){
     const pw=form.password.value,s=strength(pw);
     meter.dataset.level=s;
-    label.textContent=pw?('قوة كلمة المرور: '+names[s]+(s<2?' — يلزم حروف وأرقام (٨ أحرف على الأقل).':'')):'٨ أحرف على الأقل، وتتضمن حرفًا ورقمًا.';
+    label.textContent=pw?('قوة كلمة المرور: '+names[s]+(s<2?' — يلزم حروف وأرقام (8 أحرف على الأقل).':'')):'8 أحرف على الأقل، وتتضمن حرفًا ورقمًا.';
   }
   function errors(){
     const e={};
@@ -277,7 +277,7 @@ function showFilename(input){
     else if(!/^05\d{8}$/.test(phone))e.phone='رقم الجوال يجب أن يبدأ بـ 05 ويتكون من 10 أرقام.';
     const pw=form.password.value;
     if(!pw)e.password='كلمة المرور مطلوبة.';
-    else if(pw.length<8||!/[A-Za-z؀-ۿ]/.test(pw)||!/\d/.test(pw))e.password='كلمة المرور ضعيفة: يلزم ٨ أحرف على الأقل، منها حرف ورقم.';
+    else if(pw.length<8||!/[A-Za-z؀-ۿ]/.test(pw)||!/\d/.test(pw))e.password='كلمة المرور ضعيفة: يلزم 8 أحرف على الأقل، منها حرف ورقم.';
     if(!form.confirm_password.value)e.confirm_password='تأكيد كلمة المرور مطلوب.';
     else if(form.confirm_password.value!==pw)e.confirm_password='كلمتا المرور غير متطابقتين.';
     return e;
@@ -392,7 +392,7 @@ function showFilename(input){
       if(/[^A-Za-z0-9]/.test(pw))s++;
       if(pw&&pw.length<min)s=1;
       meter.dataset.level=pw?Math.max(s,1):0;
-      label.textContent=!pw?'١٢ حرفًا على الأقل.':('قوة كلمة المرور: '+names[Math.max(s,1)]+(pw.length<min?' — يلزم '+min+' حرفًا على الأقل.':''));
+      label.textContent=!pw?'12 حرفًا على الأقل.':('قوة كلمة المرور: '+names[Math.max(s,1)]+(pw.length<min?' — يلزم '+min+' حرفًا على الأقل.':''));
     });
   });
 })();

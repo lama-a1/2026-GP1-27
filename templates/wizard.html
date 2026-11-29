@@ -12,7 +12,7 @@
 
   <!-- page heading -->
   <div class="wizardhero pattern{{' hero-compact' if party.completed}}">
-    <a class="hero-back" href="{{url_for('dashboard')}}">→ رجوع</a>
+    <a class="hero-back" href="{{url_for('dashboard')}}">→ العودة للرئيسية</a>
     <div>
       {% if party.completed %}
       <!-- after submission this page follows the case status -->
@@ -20,7 +20,7 @@
       <p>البلاغ <span dir="ltr">{{case.reference}}</span> · الطرف {{'الأول' if is_a else 'الثاني'}}</p>
       {% else %}
       <h1>{{'إبلاغ عن حادث' if is_a else 'المشاركة في بلاغ'}}</h1>
-      <p>الطرف {{'الأول' if is_a else 'الثاني'}} · سنحفظ تقدمك عند إكمال الخطوات.</p>
+      <p>الطرف {{'الأول' if is_a else 'الثاني'}} · يُحفظ تقدمك بعد كل خطوة.</p>
       {% endif %}
     </div>
     {% if not party.completed %}<span><i data-lucide="check"></i> تم الحفظ</span>{% endif %}
@@ -157,14 +157,14 @@
           <input type="hidden" name="pos"><input type="hidden" name="rcase"><input type="hidden" name="side"><input type="hidden" name="who"><input type="hidden" name="zone">
           <div class="desc-legend"><span><i style="background:#2f7a52"></i>مركبتك</span><span><i style="background:#d9573a"></i>مركبة الطرف الآخر</span>{% if case.accident_type=='REAR_END' %}<span><i style="background:#9aa3ab"></i>مركبة أخرى</span>{% endif %}</div>
           {% if case.accident_type=='REAR_END' %}
-          <div class="desc-q"><h3><i>١</i>موقع المركبة وقت وقوع الحادث</h3>{% if party.position=='B' and case.party_a_position %}<p>تم تحديد موقع مركبتك حسب ما اختاره الطرف الأول، ولا يمكن تغييره.</p>{% endif %}<div class="desc-opts" id="d-pos"></div></div>
-          <div class="desc-q"><h3><i>٢</i>اختر الخيار الأقرب إلى ما حدث قبل الاصطدام</h3><p>يرجى تحديد الخيار الأقرب إلى تفاصيل الحادث.</p><div class="desc-opts" id="d-rcase"></div></div>
+          <div class="desc-q"><h3><i>1</i>موقع المركبة وقت وقوع الحادث</h3>{% if party.position=='B' and case.party_a_position %}<p>تم تحديد موقع مركبتك حسب ما اختاره الطرف الأول، ولا يمكن تغييره.</p>{% endif %}<div class="desc-opts" id="d-pos"></div></div>
+          <div class="desc-q"><h3><i>2</i>اختر الخيار الأقرب إلى ما حدث قبل الاصطدام</h3><p>يرجى تحديد الخيار الأقرب إلى تفاصيل الحادث.</p><div class="desc-opts" id="d-rcase"></div></div>
           {% else %}
-          <div class="desc-q"><h3><i>١</i>جهة مركبة الطرف الآخر بالنسبة إلى مركبتك</h3><div class="desc-opts" id="d-side"></div></div>
-          <div class="desc-q"><h3><i>٢</i>حدّد المركبة التي غيّرت مسارها</h3><div class="desc-opts" id="d-who"></div></div>
+          <div class="desc-q"><h3><i>1</i>جهة مركبة الطرف الآخر بالنسبة إلى مركبتك</h3><div class="desc-opts" id="d-side"></div></div>
+          <div class="desc-q"><h3><i>2</i>حدّد المركبة التي غيّرت مسارها</h3><div class="desc-opts" id="d-who"></div></div>
           {% endif %}
           <div class="desc-q">
-            <h3><i>٣</i>{{'موضع الاصطدام في مركبتك' if case.accident_type=='REAR_END' else 'حدّد موضع الاصطدام في مركبتك'}}</h3>
+            <h3><i>3</i>{{'موضع الاصطدام في مركبتك' if case.accident_type=='REAR_END' else 'حدّد موضع الاصطدام في مركبتك'}}</h3>
             <p>{{'يتحدد تلقائيًا حسب موقع مركبتك: المركبة الأمامية تُصدم من الخلف، والخلفية من الأمام.' if case.accident_type=='REAR_END' else 'يرجى تحديد موضع الاصطدام على الرسم التوضيحي.'}}</p>
             <div class="carpick">
               <svg viewBox="0 0 160 260" width="150" role="group" aria-label="عرض علوي للمركبة">
@@ -372,7 +372,7 @@
       <div class="wizardfooter">
         {% if not party.completed %}
         <div class="footer-start">
-          <a class="btn secondary" href="{{url_for('wizard',case_id=case.id,step=step-1) if step>1 else (url_for('edit_case',case_id=case.id) if is_a else url_for('dashboard'))}}">{{'رجوع' if step==1 else 'السابق'}}</a>
+          <a class="btn secondary" href="{{url_for('wizard',case_id=case.id,step=step-1) if step>1 else (url_for('edit_case',case_id=case.id) if is_a else url_for('dashboard'))}}">السابق</a>
           {% if is_a %}<button type="submit" form="cancel-case-form" class="btn danger" formnovalidate data-confirm="سيتم حذف البلاغ وجميع بياناته نهائيًا. تأكيد إلغاء البلاغ؟" data-confirm-ok="إلغاء البلاغ" data-confirm-cancel="رجوع"><i data-lucide="x-circle"></i> إلغاء البلاغ</button>{% endif %}
         </div>
         {% endif %}

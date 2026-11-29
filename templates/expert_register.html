@@ -14,7 +14,7 @@
         <input type="hidden" name="action" value="verify">
         <div class="expert-register-fields">
           <label>الاسم الكامل<input type="text" name="full_name" required minlength="3" maxlength="100" autocomplete="name" placeholder="الاسم كما يظهر في سجل التفويض"></label>
-          <label>معرّف التفويض<input type="password" name="authorization_code" dir="ltr" required autocomplete="off" placeholder="رمز التفويض"></label>
+          <label>رمز التفويض<input type="password" name="authorization_code" dir="ltr" required autocomplete="off" placeholder="رمز التفويض"></label>
         </div>
         <button class="expert-verify-btn guarded-submit" type="submit" disabled>التحقق من التفويض</button>
       </form>
@@ -24,10 +24,10 @@
         <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
         <input type="hidden" name="action" value="create">
         <div class="expert-register-fields">
-          <label>معرّف الدخول<input type="text" name="username" required minlength="4" maxlength="32" pattern="[a-zA-Z0-9]{4,32}" dir="ltr" autocomplete="username" placeholder="name"><small class="field-hint">من ٤ إلى ٣٢ حرفًا إنجليزيًا أو رقمًا، وهو ما ستكتبه عند تسجيل الدخول.</small></label>
-          <label data-pw-strength="12">كلمة المرور<input type="password" name="password" dir="ltr" required minlength="12" maxlength="128" autocomplete="new-password" placeholder="١٢ حرفًا على الأقل">
+          <label>معرّف الخبير<input type="text" name="username" required minlength="4" maxlength="32" pattern="[a-zA-Z0-9]{4,32}" dir="ltr" autocomplete="username" placeholder="name"><small class="field-hint">من 4 إلى 32 حرفًا إنجليزيًا أو رقمًا، وهو ما ستكتبه عند تسجيل الدخول.</small></label>
+          <label data-pw-strength="12">كلمة المرور<input type="password" name="password" dir="ltr" required minlength="12" maxlength="128" autocomplete="new-password" placeholder="12 حرفًا على الأقل">
             <span class="pw-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
-            <small class="pw-label" aria-live="polite">١٢ حرفًا على الأقل.</small></label>
+            <small class="pw-label" aria-live="polite">12 حرفًا على الأقل.</small></label>
           <label>تأكيد كلمة المرور<input type="password" name="confirm_password" dir="ltr" required minlength="12" maxlength="128" autocomplete="new-password"></label>
         </div>
         <button class="siyaq-auth-submit guarded-submit" type="submit" disabled>إنشاء حساب الخبير</button>
