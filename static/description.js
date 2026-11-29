@@ -134,7 +134,7 @@
   let lenTimer;
   function lengthError(){
     const n=ta.value.trim().length,err=$('desc-error');
-    const msg=n&&n<10?'وصف الحادث قصير: 10 أحرف على الأقل (كتبت '+n+').':n>500?'وصف الحادث 500 حرف كحد أقصى.':'';
+    const msg=n&&n<10?'وصف الحادث قصير: 10 أحرف على الأقل.':n>500?'وصف الحادث 500 حرف كحد أقصى.':'';
     if(msg||err.dataset.live){err.textContent=msg;err.hidden=!msg;err.dataset.live=msg?'1':'';}
     ta.classList.toggle('is-invalid',!!msg);
   }

@@ -642,3 +642,11 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 /* step heading: the icon sits level with the title (the green line), not with the title and its subtitle */
 .wizardtitle{align-items:flex-start}
 .wizardtitle .roundicon.mini{margin-top:-1px}
+
+/* show / hide password: an eye button inside each password field */
+.pw-wrap{position:relative;display:block;width:100%}
+.pw-wrap>input{width:100%;padding-right:48px!important}
+.pw-eye{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;display:grid;place-items:center;
+  border:0;border-radius:8px;background:transparent;color:#5b6b62;cursor:pointer;padding:0}
+.pw-eye:hover{background:rgba(30,104,64,.08);color:#1e6840}
+.pw-eye:focus-visible{outline:2px solid #1e6840;outline-offset:1px}

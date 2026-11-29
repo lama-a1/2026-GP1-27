@@ -15,25 +15,25 @@
 
   // the error for one field ('' when the value is fine)
   function message(el) {
-    const form = el.form, name = el.name, raw = el.value, v = raw.trim();
+    const form = el.form, name = el.name, raw = el.value, v = raw.trim(), isPw = el.type === 'password' || el.dataset.pw === '1';
     const isExpertSignUp = !!(form && (form.querySelector('[name=authorization_code]') || form.querySelector('[name=action][value=create]')));
     const isLogin = el.autocomplete === 'current-password';
-    if (el.required && !v && el.type !== 'password') return 'هذا الحقل مطلوب.';
-    if (el.required && !raw && el.type === 'password') return 'كلمة المرور مطلوبة.';
+    if (el.required && !v && !isPw) return 'هذا الحقل مطلوب.';
+    if (el.required && !raw && isPw) return 'كلمة المرور مطلوبة.';
     if (!v && !raw) return '';
     switch (name) {
       case 'national_id': {
         const d = toEn(v);
         if (!/^\d*$/.test(d)) return 'رقم الهوية أرقام فقط.';
         if (!/^[12]/.test(d)) return 'يجب أن يبدأ رقم الهوية بـ 1 (هوية) أو 2 (إقامة).';
-        if (d.length !== 10) return 'رقم الهوية يتكون من 10 أرقام (أدخلت ' + d.length + ').';
+        if (d.length !== 10) return 'رقم الهوية يتكون من 10 أرقام.';
         return '';
       }
       case 'phone': {
         const d = toEn(v);
         if (!/^\d*$/.test(d)) return 'رقم الجوال أرقام فقط.';
         if (!/^05/.test(d)) return 'رقم الجوال يجب أن يبدأ بـ 05.';
-        if (d.length !== 10) return 'رقم الجوال يتكون من 10 أرقام (أدخلت ' + d.length + ').';
+        if (d.length !== 10) return 'رقم الجوال يتكون من 10 أرقام.';
         return '';
       }
       case 'email': case 'recipient_email':
@@ -46,7 +46,7 @@
       case 'username':
         if (!isExpertSignUp) return '';
         if (/[^A-Za-z0-9]/.test(v)) return 'المعرّف حروف إنجليزية وأرقام فقط، بدون مسافات أو رموز.';
-        return v.length >= 4 && v.length <= 32 ? '' : 'المعرّف من 4 إلى 32 حرفًا إنجليزيًا أو رقمًا (أدخلت ' + v.length + ').';
+        return v.length >= 4 && v.length <= 32 ? '' : 'المعرّف من 4 إلى 32 حرفًا إنجليزيًا أو رقمًا.';
       case 'full_name':
         if (isExpertSignUp) return v.length >= 3 ? '' : 'يرجى إدخال الاسم الكامل.';
         return v.split(/\s+/).length >= 3 ? '' : 'الاسم الثلاثي مطلوب: الاسم الأول واسم الأب واسم العائلة.';
@@ -58,7 +58,7 @@
       case 'password': case 'next': {
         if (isLogin || name === 'current') return '';
         const min = +el.getAttribute('minlength') || 8;
-        if (min >= 12) return raw.length >= min ? '' : 'كلمة المرور ' + min + ' حرفًا على الأقل (أدخلت ' + raw.length + ').';
+        if (min >= 12) return raw.length >= min ? '' : 'كلمة المرور ' + min + ' حرفًا على الأقل.';
         return raw.length >= 8 && /[A-Za-z؀-ۿ]/.test(raw) && /\d/.test(raw) ? '' : PARTY_PW;
       }
       case 'confirm_password': case 'confirm': {
@@ -88,6 +88,33 @@
     return false;
   }
 
+  // an eye button in every password field to show what was typed (and hide it again)
+  const EYE = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>';
+  const EYE_OFF = '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.9 17.9A10.4 10.4 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 4.1-5.1M9.9 5.2A9.6 9.6 0 0 1 12 5c6.5 0 10 7 10 7a18.6 18.6 0 0 1-2.2 3.2M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="M2 2l20 20"/></svg>';
+  function addEye(input) {
+    if (input.disabled || input.parentElement.classList.contains('pw-wrap')) return;
+    const wrap = document.createElement('span');
+    wrap.className = 'pw-wrap';
+    input.dataset.pw = '1';
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'pw-eye';
+    const set = shown => {
+      input.type = shown ? 'text' : 'password';
+      btn.innerHTML = shown ? EYE_OFF : EYE;
+      btn.setAttribute('aria-label', shown ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور');
+      btn.setAttribute('aria-pressed', String(shown));
+    };
+    btn.addEventListener('click', () => { const pos = input.selectionStart; set(input.type === 'password'); input.focus(); try { input.setSelectionRange(pos, pos); } catch (_) {} });
+    // hide it again before sending, so the browser does not save it as plain text
+    input.form && input.form.addEventListener('submit', () => set(false));
+    set(false);
+    wrap.appendChild(btn);
+  }
+  document.querySelectorAll('input[type=password]').forEach(addEye);
+
   function errorBox(el) {
     if (el._liveError) return el._liveError;
     const box = document.createElement('span');
@@ -97,7 +124,7 @@
     box.id = 'err-' + (el.form && el.form.id ? el.form.id + '-' : '') + el.name + '-' + Math.random().toString(36).slice(2, 7);
     el.setAttribute('aria-describedby', ((el.getAttribute('aria-describedby') || '') + ' ' + box.id).trim());
     // after the pieces that belong to the field (strength meter, hint), so the error is right under them
-    let anchor = el, n = el.nextElementSibling;
+    let anchor = el.parentElement.classList.contains('pw-wrap') ? el.parentElement : el, n = anchor.nextElementSibling;
     while (n && (n.classList.contains('pw-meter') || n.classList.contains('pw-label') || n.tagName === 'SMALL')) { anchor = n; n = n.nextElementSibling; }
     anchor.insertAdjacentElement('afterend', box);
     el._liveError = box;
