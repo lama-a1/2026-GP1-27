@@ -131,7 +131,15 @@
     render();
   });
   root.querySelectorAll('.zone').forEach(z=>{const f=()=>{if(type==='REAR_END'||unavailable('zone',z.dataset.z))return;st.zone=z.dataset.z;render()};z.addEventListener('click',f);z.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}})});
-  ta.addEventListener('input',()=>{st.edited=ta.value!==sentence();$('desc-refill').hidden=!st.edited||!sentence();count()});
+  let lenTimer;
+  function lengthError(){
+    const n=ta.value.trim().length,err=$('desc-error');
+    const msg=n&&n<10?'وصف الحادث قصير: 10 أحرف على الأقل (كتبت '+n+').':n>500?'وصف الحادث 500 حرف كحد أقصى.':'';
+    if(msg||err.dataset.live){err.textContent=msg;err.hidden=!msg;err.dataset.live=msg?'1':'';}
+    ta.classList.toggle('is-invalid',!!msg);
+  }
+  ta.addEventListener('input',()=>{st.edited=ta.value!==sentence();$('desc-refill').hidden=!st.edited||!sentence();count();clearTimeout(lenTimer);lenTimer=setTimeout(lengthError,450)});
+  ta.addEventListener('blur',lengthError);
   $('desc-refill').addEventListener('click',()=>{st.edited=false;render()});
   form.addEventListener('submit',e=>{
     const missing=[];

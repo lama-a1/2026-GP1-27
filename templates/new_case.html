@@ -122,11 +122,12 @@ const hm = d => { const p = saudiParts(d); return p.hour + ':' + p.minute; };
 // check the fields when the user continues and show the error under each field
 (function () {
   const form = document.getElementById('new-case-form');
-  const show = (key, msg) => { const el = form.querySelector('[data-error-for="' + key + '"]'); if (!el) return; if (msg) el.textContent = msg; el.hidden = !msg; };
+  const touched = new Set();
+  const show = (key, msg) => { const el = form.querySelector('[data-error-for="' + key + '"]'); if (!el) return; if (!form.dataset.tried && !touched.has(key)) msg = ''; if (msg) el.textContent = msg; el.hidden = !msg; };
   function check() {
     let ok = true;
     const elig = [...form.querySelectorAll('[data-eligibility]')].every(x => x.checked);
-    form.querySelector('[data-error-for="eligibility"]').hidden = elig; ok = ok && elig;
+    form.querySelector('[data-error-for="eligibility"]').hidden = elig || !(form.dataset.tried || touched.has('eligibility')); ok = ok && elig;
     const type = form.accident_type.value; show('accident_type', type ? '' : 'نوع الحادث مطلوب.'); ok = ok && !!type;
     const d = form.accident_date.value, t = form.accident_time.value;
     let dErr = '', tErr = '';
@@ -138,12 +139,18 @@ const hm = d => { const p = saudiParts(d); return p.hour + ':' + p.minute; };
       else if (when < new Date(now.getTime() - 24 * 3600 * 1000)) tErr = 'يجب أن يكون الحادث خلال آخر 24 ساعة.';
     }
     show('accident_date', dErr); show('accident_time', tErr); ok = ok && !dErr && !tErr;
-    const loc = form.location.value.trim().length >= 3; show('location', loc ? '' : 'موقع الحادث مطلوب، كتابةً أو من الخريطة.'); ok = ok && loc;
+    const locLen = form.location.value.trim().length, loc = locLen >= 3;
+    show('location', loc ? '' : locLen ? 'اكتب موقع الحادث بثلاثة أحرف على الأقل، أو حدده من الخريطة.' : 'موقع الحادث مطلوب، كتابةً أو من الخريطة.'); ok = ok && loc;
     form.querySelectorAll('select,input').forEach(el => { const k = el.name; const e = form.querySelector('[data-error-for="' + k + '"]'); el.classList.toggle('is-invalid', !!(e && !e.hidden)); });
     return ok;
   }
   form.addEventListener('submit', e => { if (!check()) { e.preventDefault(); const first = form.querySelector('.field-error:not([hidden])'); first && first.scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
-  form.addEventListener('change', () => { if (form.dataset.tried) check(); });
+  // check each field while the user fills it, not only when pressing the button
+  const keyOf = el => el.matches('[data-eligibility]') ? '' : el.name;   // the three conditions are checked when continuing
+  form.addEventListener('change', e => { touched.add(keyOf(e.target)); if (e.target.name === 'accident_date' || e.target.name === 'accident_time') { touched.add('accident_date'); touched.add('accident_time'); } check(); });
+  form.addEventListener('focusout', e => { if (e.target.name === 'location') { touched.add('location'); check(); } });
+  let timer;
+  form.addEventListener('input', e => { if (e.target.name === 'location') { clearTimeout(timer); touched.add('location'); timer = setTimeout(check, 450); } });
   form.addEventListener('submit', () => form.dataset.tried = '1', true);
 })();
 

@@ -246,10 +246,11 @@ function showFilename(input){
     else if(form.confirm_password.value!==pw)e.confirm_password='كلمتا المرور غير متطابقتين.';
     return e;
   }
+  const touched=new Set();
   function paint(){
     const e=errors();
     form.querySelectorAll('[data-error-for]').forEach(el=>{
-      const msg=e[el.dataset.errorFor]||'';
+      const msg=(form.dataset.tried||touched.has(el.dataset.errorFor))?(e[el.dataset.errorFor]||''):'';
       el.textContent=msg;el.hidden=!msg;
       const input=form.elements[el.dataset.errorFor];
       if(input)input.classList.toggle('is-invalid',!!msg);
@@ -257,7 +258,18 @@ function showFilename(input){
     return e;
   }
   form.password.addEventListener('input',paintMeter);
-  form.addEventListener('input',()=>{if(form.dataset.tried)paint();});
+  // each field shows its error while typing (after a short pause) or when the user leaves it
+  let timer;
+  form.addEventListener('input',ev=>{
+    clearTimeout(timer);
+    const name=ev.target.name;
+    if(ev.target.value)touched.add(name);
+    if(name==='password'&&form.confirm_password.value)touched.add('confirm_password');
+    const e=errors();
+    if(!e[name])paint(); else timer=setTimeout(paint,450);
+  });
+  form.addEventListener('focusout',ev=>{if(ev.target.name){touched.add(ev.target.name);paint();}});
+  form.addEventListener('change',ev=>{if(ev.target.type==='date'){touched.add(ev.target.name);paint();}});
   form.addEventListener('submit',ev=>{
     form.dataset.tried='1';
     const e=paint();
