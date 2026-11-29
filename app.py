@@ -1393,7 +1393,8 @@ def wizard(case_id,step):
             if is_new: flash('أُضيفت المركبة إلى «مركباتي» لاستخدامها في البلاغات القادمة.','success')
             elif changed: flash('تم تحديث بيانات المركبة في «مركباتي».','success')
         elif step==4:
-            text=request.form.get('description','').strip()
+            # the browser sends each line break as two characters (\r\n); count it as one, like the page counter
+            text=request.form.get('description','').replace('\r\n','\n').strip()
             f=request.form
             errors=[]
             if case['accident_type']=='REAR_END':
