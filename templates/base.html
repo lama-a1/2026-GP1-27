@@ -7,6 +7,16 @@
   <link rel="icon" type="image/png" href="{{ url_for('static', filename='siyaq-logo.png') }}">
   <link rel="stylesheet" href="{{ url_for('static',filename='style.css') }}">
   <link rel="stylesheet" href="{{ url_for('static',filename='siyaq.css') }}">
+  <style>
+    /* breadcrumbs: the path to the current page, under the header */
+    .crumbs{max-width:1180px;margin:0 auto;padding:14px 20px 0;font-size:13px}
+    .crumbs ol{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+    .crumbs li{display:flex;align-items:center;gap:6px;color:#6b7a73}
+    .crumbs li+li::before{content:"‹";color:#9aa9a2;font-size:15px;line-height:1}
+    .crumbs a{color:#006c35;font-weight:700;text-decoration:none}
+    .crumbs a:hover{text-decoration:underline}
+    .crumbs [aria-current]{color:#17211d;font-weight:700}
+  </style>
 </head>
 <body class="{% if request.endpoint=='home' %}is-home{% endif %}">
 <header class="topbar">
@@ -19,13 +29,13 @@
       {% if expert_logged_in %}
         <a href="{{ url_for('expert_cases') }}">الحالات</a>
       <a href="{{ url_for('expert_rules') }}">القواعد</a>
-        <form method="post" action="{{ url_for('expert_logout') }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="linkbtn" type="submit">تسجيل الخروج</button></form>
+        <form method="post" action="{{ url_for('expert_logout') }}" class="inline" data-replace-history><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="linkbtn" type="submit">تسجيل الخروج</button></form>
       {% elif user %}
         <a href="{{ url_for('dashboard') }}">الرئيسية</a>
         <a href="{{ url_for('cases_page') }}">بلاغاتي</a>
         <a href="{{ url_for('profile') }}">إعدادات الحساب</a>
         <a href="{{ url_for('new_case') }}">بلاغ جديد</a>
-        <form method="post" action="{{ url_for('logout') }}" class="inline"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="linkbtn" type="submit">تسجيل الخروج</button></form>
+        <form method="post" action="{{ url_for('logout') }}" class="inline" data-replace-history><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="linkbtn" type="submit">تسجيل الخروج</button></form>
       {% else %}
         {% if request.endpoint != 'login' %}<a class="nav-guest-login" href="{{ url_for('login') }}">تسجيل الدخول</a>{% endif %}
         {% if request.endpoint != 'expert_login' %}<a class="nav-guest-expert" href="{{ url_for('expert_login') }}">دخول الخبير المختص</a>{% endif %}
@@ -38,6 +48,14 @@
     {% with msgs=get_flashed_messages(with_categories=true) %}
       {% for category,message in msgs %}<div class="flash {{category}}" role="{{'alert' if category=='error' else 'status'}}"><i data-lucide="{{'circle-check' if category=='success' else 'circle-alert' if category=='error' else 'info'}}"></i><span>{{message}}</span><button type="button" class="flash-close" aria-label="إغلاق الرسالة" onclick="this.parentElement.remove()"><i data-lucide="x"></i></button></div>{% endfor %}
     {% endwith %}
+  {% endif %}
+  {% set crumbs = breadcrumbs(step_title=(steps[step-1] if steps is defined and step is defined and step and steps|length >= step else none)) %}
+  {% if crumbs %}
+  <nav class="crumbs" aria-label="مسار الصفحة"><ol>
+    {% for label, link in crumbs %}
+      <li>{% if link and not loop.last %}<a href="{{ link }}">{{ label }}</a>{% else %}<span {% if loop.last %}aria-current="page"{% endif %}>{{ label }}</span>{% endif %}</li>
+    {% endfor %}
+  </ol></nav>
   {% endif %}
   {% block content %}{% endblock %}
 </main>
@@ -96,6 +114,19 @@ document.querySelector('.nav-toggle')?.addEventListener('click', function () {
   const bar = document.querySelector('.topbar');
   bar.classList.toggle('nav-open');
   this.setAttribute('aria-expanded', bar.classList.contains('nav-open'));
+});
+// login and sign-out forms: after sending, the next page replaces the form page in the browser history,
+// so the back button goes to the page before the login page (like normal websites) and not back to the form
+document.querySelectorAll('form[data-replace-history]').forEach(function (form) {
+  form.addEventListener('submit', function (e) {
+    if (e.defaultPrevented || !window.fetch) return;
+    e.preventDefault();
+    fetch(form.action || location.href, {method: 'POST', body: new FormData(form), credentials: 'same-origin',
+                                         headers: {'X-Replace-History': '1'}})
+      .then(function (r) { return r.ok ? r.json() : Promise.reject(); })
+      .then(function (d) { location.replace(d.location); })
+      .catch(function () { HTMLFormElement.prototype.submit.call(form); });
+  });
 });
 // a page the back button shows from the browser's memory has an old header (for example still showing
 // "sign out" after signing out), so it is loaded again and the site shows the page that fits now
