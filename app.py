@@ -420,7 +420,9 @@ def case_access(case_id):
 
 @app.get('/')
 def home():
-    # the home page opens for everyone, like a normal website; its buttons lead a signed-in user to their own pages
+    # like most websites, a signed-in user who opens the home page goes to their own start page
+    if session.get('expert_authenticated'): return redirect(url_for('expert_cases'))
+    if current_user(): return redirect(url_for('dashboard'))
     return render_template('home.html')
 def normalized_digits(value):
     return str(value).translate(str.maketrans('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹','01234567890123456789')).strip()
@@ -769,7 +771,7 @@ def verify_email():
     return render_template('verify_email.html',email=pending['email'],demo_code=pending.get('demo_code') if os.getenv('OTP_MODE','api').lower()=='demo' else None)
 
 def signed_in_home():
-    # where a signed-in user goes instead of a login or sign-up page
+    # a signed-in user never sees a login or sign-up page (also with the back button): they go to their own pages
     if session.get('expert_authenticated'): return redirect(url_for('expert_cases'))
     if current_user():
         nxt=request.args.get('next','')
