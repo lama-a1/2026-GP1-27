@@ -359,6 +359,9 @@ def login_required(fn):
     def wrapped(*args,**kwargs):
         if not session.get('uid') or current_user() is None:
             if (home := back_after_sign_out(always=True)): return home
+            # a signed-in expert who reaches a party page (for example with the back button) goes back to
+            # their own start page without any message: their session did not end
+            if session.get('expert_authenticated'): return redirect(url_for('expert_cases'))
             session.pop('uid',None)
             flash('انتهت الجلسة. يرجى تسجيل الدخول مرة أخرى.','error')
             return redirect(url_for('login',next=request.path))
