@@ -31,7 +31,7 @@ The project scope covers minor, two-vehicle accidents with no injuries, with cle
 - Case lists and progress statuses for accident parties.
 - Authorized expert registration and login with read-only case lists and a rules page.
 - Local face-blurring support through the optional OpenCV dependency.
-- Sprint 2 automatic video analysis (`siyaq_cv/`, no PyTorch): vehicle detection (YOLOv8s ONNX + onnxruntime; YOLOv8n with `SIYAQ_DETECTOR=yolov8n`) and tracking, Farneback optical-flow motion, and detected events (collision, lane change, sudden stop, following distance, overtaking) with their measures, shown on a demo page with a tracking overlay. Details in `siyaq_cv/README_AR.md`.
+- Sprint 2 automatic video analysis (`siyaq_cv/`, no PyTorch): vehicle detection (YOLOv8s ONNX + onnxruntime; YOLOv8n with `SIYAQ_DETECTOR=yolov8n`) and tracking, Farneback optical-flow motion, and detected events (collision, lane change, sudden stop, following distance, overtaking, reversing) with their measures, shown to the expert on the analysis page of each video. Details in `siyaq_cv/README_AR.md`.
 
 Expert case review, editing, and approval are not yet available. Case-status emails are sent to users who turn them on; final-result emails are not implemented yet. Local face blurring requires manual review and does not include license-plate blurring or cloud-video processing. Automatic retention cleanup is also pending.
 
