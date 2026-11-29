@@ -21,41 +21,32 @@ function showFilename(input){
   const field=document.querySelector('input[name="recipient_email"][form="party-invite-form"]');
   const button=document.getElementById('send-party-invite');
   if(!form||!field||!button)return;
-  function update(){button.disabled=!(field.value.trim()&&field.checkValidity());}
-  field.addEventListener('input',update);
-  field.addEventListener('change',update);
+  // the button stays active; a wrong or empty email is explained under the field when it is pressed (live-validation.js)
+  button.disabled=false;
   form.addEventListener('submit',function(event){
-    update();
-    if(button.disabled){event.preventDefault();field.reportValidity();}
+    if(!(field.value.trim()&&field.checkValidity())){event.preventDefault();field.focus();}
   });
-  update();
 })();
 
 (function(){
-  // keep the submit button disabled until the form is filled correctly
-  function updateForm(form){
-    const button=form.querySelector('button.guarded-submit');
-    if(!button)return;
+  // the submit button stays active (a disabled button does not say what is missing): when it is pressed with
+  // missing or wrong data, live-validation.js shows the errors under the fields and the form is not sent.
+  // After a valid press the button is disabled so the form is not sent twice.
+  function valid(form){
     const fields=[...form.elements].filter(el=>el.matches&&el.matches('input,textarea,select')).filter(el=>el.type!=='hidden'&&el.name!=='csrf_token');
-    const valid=fields.every(el=>{
+    return fields.every(el=>{
       if(el.type==='checkbox')return !el.required||el.checked;
       if(el.type==='file')return !el.required||el.files.length>0;
       return el.checkValidity();
     });
-    button.disabled=!valid || button.dataset.registrationUnavailable==='true';
-    button.setAttribute('aria-disabled',String(button.disabled));
   }
   function attach(form){
-    const refresh=()=>updateForm(form);
-    form.addEventListener('input',refresh);
-    form.addEventListener('change',refresh);
+    const btn=form.querySelector('button.guarded-submit');
+    if(btn)btn.disabled=btn.dataset.registrationUnavailable==='true';
     form.addEventListener('submit',function(e){
-      updateForm(form);
-      const btn=form.querySelector('button.guarded-submit');
-      if(btn&&btn.disabled){e.preventDefault();form.reportValidity();return;}
+      if(!valid(form)){e.preventDefault();return;}
       if(btn){btn.disabled=true;btn.setAttribute('aria-busy','true');}
     });
-    refresh();
   }
   document.querySelectorAll('form.siyaq-validated-form').forEach(attach);
 })();

@@ -15,11 +15,13 @@
 
   // the error for one field ('' when the value is fine)
   function message(el) {
-    const form = el.form, name = el.name, raw = el.value, v = raw.trim(), isPw = el.type === 'password' || el.dataset.pw === '1';
+    const form = el.form, name = el.name, raw = el.value, v = raw.trim();
     const isExpertSignUp = !!(form && (form.querySelector('[name=authorization_code]') || form.querySelector('[name=action][value=create]')));
     const isLogin = el.autocomplete === 'current-password';
-    if (el.required && !v && !isPw) return 'هذا الحقل مطلوب.';
-    if (el.required && !raw && isPw) return 'كلمة المرور مطلوبة.';
+    const pwName = ['password', 'next', 'current', 'confirm', 'confirm_password'].includes(name);
+    if (el.required && !raw && pwName) return 'كلمة المرور مطلوبة.';
+    if (el.required && !raw && name === 'authorization_code') return 'رمز التفويض مطلوب.';
+    if (el.required && !v) return 'هذا الحقل مطلوب.';
     if (!v && !raw) return '';
     switch (name) {
       case 'national_id': {
@@ -162,12 +164,19 @@
       el.addEventListener('change', () => { if (el.tagName === 'SELECT' || el.type === 'date' || el.type === 'time') paint(el, true); });
       if (el.value) paint(el, false);
     });
+    // the browser's own pop-up messages are replaced by the errors under the fields
+    form.noValidate = true;
     form.addEventListener('submit', e => {
       let first = null;
       fields.forEach(el => { if (paint(el, true) && !first) first = el; });
-      if (first) { e.preventDefault(); e.stopImmediatePropagation(); first.focus(); }
+      // fields with their own check (plate, year, consent box, video) still use the browser's check
+      const other = [...form.elements].find(el => el.willValidate && !fields.includes(el) && !el.checkValidity());
+      if (first || other) {
+        e.preventDefault(); e.stopImmediatePropagation();
+        if (first) { first.focus(); first.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        else other.reportValidity();
+      }
     }, true);
-    form.dispatchEvent(new Event('input'));
   }
 
   document.querySelectorAll('form').forEach(form => {
