@@ -43,6 +43,7 @@
         {% endfor %}
       </div>
       <p class="field-error" data-error-for="eligibility" hidden>يجب تأكيد شروط الأهلية الثلاثة للمتابعة.</p>
+      <p class="field-hint eligibility-progress" id="eligibility-progress" aria-live="polite" hidden></p>
 
       <!-- accident details -->
       <h2>معلومات الحادث</h2>
@@ -126,8 +127,14 @@ const hm = d => { const p = saudiParts(d); return p.hour + ':' + p.minute; };
   const show = (key, msg) => { const el = form.querySelector('[data-error-for="' + key + '"]'); if (!el) return; if (!form.dataset.tried && !touched.has(key)) msg = ''; if (msg) el.textContent = msg; el.hidden = !msg; };
   function check() {
     let ok = true;
-    const elig = [...form.querySelectorAll('[data-eligibility]')].every(x => x.checked);
-    form.querySelector('[data-error-for="eligibility"]').hidden = elig || !(form.dataset.tried || touched.has('eligibility')); ok = ok && elig;
+    const boxes = [...form.querySelectorAll('[data-eligibility]')], ticked = boxes.filter(x => x.checked).length;
+    const elig = ticked === boxes.length, eligError = !elig && !!(form.dataset.tried || touched.has('eligibility'));
+    form.querySelector('[data-error-for="eligibility"]').hidden = !eligError; ok = ok && elig;
+    // while the conditions are being ticked: how many are confirmed so far (a reminder, not an error)
+    const progress = document.getElementById('eligibility-progress');
+    progress.hidden = elig || eligError || !ticked;
+    progress.style.display = progress.hidden ? 'none' : '';   // .field-hint is display:block, which would override hidden
+    progress.textContent = 'تم تأكيد ' + ticked + ' من ' + boxes.length + ' شروط، ويجب تأكيدها كلها للمتابعة.';
     const type = form.accident_type.value; show('accident_type', type ? '' : 'نوع الحادث مطلوب.'); ok = ok && !!type;
     const d = form.accident_date.value, t = form.accident_time.value;
     let dErr = '', tErr = '';
@@ -146,8 +153,11 @@ const hm = d => { const p = saudiParts(d); return p.hour + ':' + p.minute; };
   }
   form.addEventListener('submit', e => { if (!check()) { e.preventDefault(); const first = form.querySelector('.field-error:not([hidden])'); first && first.scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
   // check each field while the user fills it, not only when pressing the button
-  const keyOf = el => el.matches('[data-eligibility]') ? '' : el.name;   // the three conditions are checked when continuing
+  // the three conditions: the message shows as soon as a condition is unticked, or the user moves on to the
+  // accident details while one is still not ticked; while ticking them, a count shows how many are confirmed
+  const keyOf = el => el.matches('[data-eligibility]') ? (el.checked ? '' : 'eligibility') : el.name;
   form.addEventListener('change', e => { touched.add(keyOf(e.target)); if (e.target.name === 'accident_date' || e.target.name === 'accident_time') { touched.add('accident_date'); touched.add('accident_time'); } check(); });
+  form.addEventListener('focusin', e => { if (e.target.name && !e.target.matches('[data-eligibility]') && e.target.type !== 'hidden') { touched.add('eligibility'); check(); } });
   form.addEventListener('focusout', e => { if (e.target.name === 'location') { touched.add('location'); check(); } });
   let timer;
   form.addEventListener('input', e => { if (e.target.name === 'location') { clearTimeout(timer); touched.add('location'); timer = setTimeout(check, 450); } });

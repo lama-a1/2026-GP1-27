@@ -183,7 +183,8 @@
 
   function attach(form) {
     const fields = [...form.elements].filter(el => el.matches && el.matches('input,textarea,select') && !skip(el));
-    if (!fields.length) return;
+    // a form with only choices (the video step, the review step) is checked too
+    if (!fields.length && ![...form.elements].some(el => CHOICE.includes(el.type) && el.required)) return;
     fields.forEach(el => {
       let timer;
       el.addEventListener('input', () => {
@@ -206,14 +207,52 @@
       form.dataset.tried = '1';
       let first = null;
       fields.forEach(el => { if (paint(el, true) && !first) first = el; });
-      // fields with their own check (plate, year, consent box, video) still use the browser's check
-      const other = [...form.elements].find(el => el.willValidate && !fields.includes(el) && !el.checkValidity());
-      if (first || other) {
+      // a choice that was not made (camera, video file, consent box) is explained in Arabic under it;
+      // the other fields with their own check (plate, year, color) still use the browser's check
+      const choices = [...form.elements].filter(el => CHOICE.includes(el.type) && el.willValidate && !el.checkValidity());
+      choices.forEach(el => showChoice(el, true));
+      const other = [...form.elements].find(el => el.willValidate && !fields.includes(el) && !CHOICE.includes(el.type) && !el.checkValidity());
+      if (first || choices.length || other) {
         e.preventDefault(); e.stopImmediatePropagation();
-        if (first) { first.focus(); first.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+        const target = first || (choices[0] && choiceBox(choices[0])) || null;
+        if (target) { (first || choices[0]).focus({ preventScroll: true }); target.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
         else other.reportValidity();
       }
     }, true);
+    // the message under a choice goes away as soon as it is made
+    form.addEventListener('change', e => { if (CHOICE.includes(e.target.type)) showChoice(e.target, false); });
+    // choosing the video before the camera: the camera question is pointed out at once, not only when sending
+    form.addEventListener('change', e => {
+      if (e.target.type !== 'file' || !e.target.files.length) return;
+      const camera = [...form.elements].find(el => el.type === 'radio' && el.required && !el.checkValidity());
+      if (camera) showChoice(camera, true);
+    });
+  }
+
+  // required choices that are not typed: radio buttons, check boxes and the video file
+  const CHOICE = ['radio', 'checkbox', 'file'];
+  const CHOICE_MSG = { camera: 'اختر الكاميرا التي صُوّر بها الفيديو.', video: 'اختر فيديو الحادث من جهازك للمتابعة.',
+    consent: 'يجب تأكيد صحة البيانات والموافقة على استخدامها قبل الإرسال.' };
+  function choiceBox(el) {
+    return el.closest('[role=radiogroup]') || el.closest('label') || el;
+  }
+  function showChoice(el, on) {
+    const group = choiceBox(el);
+    let box = group._choiceError;
+    if (!on && !box) return;
+    if (!box) {
+      box = document.createElement('p');
+      box.className = 'field-error';
+      box.setAttribute('role', 'alert');
+      box.id = 'err-choice-' + el.name;
+      group.insertAdjacentElement('afterend', box);
+      group._choiceError = box;
+      group.setAttribute('aria-describedby', box.id);
+    }
+    const missing = on && !el.checkValidity();
+    box.textContent = missing ? (CHOICE_MSG[el.name] || 'هذا الحقل مطلوب.') : '';
+    box.hidden = !missing;
+    group.classList.toggle('is-invalid', missing);
   }
 
   document.querySelectorAll('form').forEach(form => {
