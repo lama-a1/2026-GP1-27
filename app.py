@@ -9,7 +9,7 @@ from html import escape as html_escape
 from pathlib import Path
 from datetime import datetime, timedelta
 from functools import wraps
-from flask import Flask, render_template, request, redirect, url_for, session, flash, abort, send_from_directory, jsonify
+from flask import Flask, render_template, request, redirect, url_for, session, flash, abort, send_from_directory, jsonify, g
 from werkzeug.security import generate_password_hash, check_password_hash
 from werkzeug.utils import secure_filename
 
@@ -349,14 +349,10 @@ def back_navigation():
     # a page reopened with the back button has no such mark
     return request.headers.get('Sec-Fetch-Mode')=='navigate' and request.headers.get('Sec-Fetch-User')!='?1'
 
-def back_after_sign_out(always=False):
-    # after signing out, the back button leads to the home page (signed out) instead of the account pages.
-    # Account pages always do; a login page only when it is reached with the back button (the browser marks
-    # a page opened by a click or a typed address with Sec-Fetch-User: ?1)
+def back_after_sign_out(always=True):
+    # after signing out, the account pages (reached again with the back button) lead to the home page
     if not session.get('signed_out'): return None
-    if always or back_navigation():
-        return redirect(url_for('home'))
-    return None
+    return redirect(url_for('home'))
 
 def login_required(fn):
     @wraps(fn)
@@ -771,12 +767,19 @@ def verify_email():
     return render_template('verify_email.html',email=pending['email'],demo_code=pending.get('demo_code') if os.getenv('OTP_MODE','api').lower()=='demo' else None)
 
 def signed_in_home():
-    # a signed-in user never sees a login or sign-up page (also with the back button): they go to their own pages
-    if session.get('expert_authenticated'): return redirect(url_for('expert_cases'))
+    # a signed-in user who opens a login or sign-up page goes to their own pages. The login pages are the
+    # exception when opened in the browser (GET): they hold a page script that tells the two cases apart,
+    # since only the browser knows if the page was reached with the back button (see base.html):
+    # back button -> the user leaves the account and sees the login page; opened again -> their own pages
+    if not (session.get('expert_authenticated') or current_user()): return None
+    start=url_for('expert_cases') if session.get('expert_authenticated') else url_for('dashboard')
+    if request.method=='GET' and request.endpoint in ('login','expert_login'):
+        g.leave_on_back={'start':start,'logout':url_for('expert_logout' if session.get('expert_authenticated') else 'logout')}
+        return None
     if current_user():
         nxt=request.args.get('next','')
-        return redirect(nxt if nxt.startswith('/') and not nxt.startswith('//') else url_for('dashboard'))
-    return back_after_sign_out()
+        if nxt.startswith('/') and not nxt.startswith('//'): return redirect(nxt)
+    return redirect(start)
 
 @app.route('/login',methods=['GET','POST'])
 def login():
