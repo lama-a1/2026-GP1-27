@@ -77,29 +77,50 @@ def test_back_button_after_signing_out_goes_home():
         assert client.get('/expert/login', headers={**back, 'Sec-Fetch-User': '?1'}).status_code == 200
 
 
-def test_back_button_while_signed_in_signs_out_and_goes_home():
-    # an expert who presses back from the cases page to the login or home page is signed out
-    # and sees the home page with the signed-out header
+def test_signed_in_users_browse_normally():
+    # like a normal website: the home page opens while signed in, and the back button does not sign anyone out
     app.config['TESTING'] = True
     back = {'Sec-Fetch-Mode': 'navigate'}
-    click = {**back, 'Sec-Fetch-User': '?1'}
-    for first in ('/expert/login', '/'):
-        with app.test_client() as client:
-            with client.session_transaction() as s:
-                s['expert_authenticated'] = True
-            r = client.get(first, headers=back)
-            if r.status_code == 302:
-                assert r.headers['Location'].endswith('/')
-                r = client.get('/', headers=back)
-            assert r.status_code == 200
-            with client.session_transaction() as s:
-                assert not s.get('expert_authenticated')
-    # clicking the logo or a login link while signed in still opens the cases page
     with app.test_client() as client:
         with client.session_transaction() as s:
             s['expert_authenticated'] = True
-        assert '/expert/cases' in client.get('/', headers=click).headers['Location']
-        assert '/expert/cases' in client.get('/expert/login', headers=click).headers['Location']
+        r = client.get('/', headers=back)
+        assert r.status_code == 200 and 'عرض الحالات' in r.get_data(as_text=True)
+        r = client.get('/expert/login', headers=back)
+        assert r.status_code == 302 and '/expert/cases' in r.headers['Location']
+        with client.session_transaction() as s:
+            assert s.get('expert_authenticated')
+
+
+def test_login_answer_lets_the_page_replace_the_login_page_in_history():
+    # the page script sends the login form with X-Replace-History and gets the next address as data
+    app.config['TESTING'] = True
+    name = 'hist' + uuid.uuid4().hex[:8]
+    with module.conn() as db:
+        db.execute('INSERT INTO authorized_expert(full_name, username, password_hash) VALUES(?,?,?)',
+                   ('Test Expert', name, module.generate_password_hash('strong-test-password-123')))
+    with app.test_client() as client:
+        client.get('/expert/login')
+        with client.session_transaction() as s:
+            token = s['csrf']
+        r = client.post('/expert/login', headers={'X-Replace-History': '1'},
+                        data={'csrf_token': token, 'username': name, 'password': 'strong-test-password-123'})
+        assert r.status_code == 200 and r.get_json()['location'].endswith('/expert/cases')
+        # without the header the form still works the usual way
+        with client.session_transaction() as s:
+            s['csrf'] = 'tok'
+        r = client.post('/expert/logout', data={'csrf_token': 'tok'})
+        assert r.status_code == 302
+
+
+def test_breadcrumbs_show_the_path_to_the_page():
+    app.config['TESTING'] = True
+    with app.test_client() as client:
+        with client.session_transaction() as s:
+            s['expert_authenticated'] = True
+        page = client.get('/expert/rules').get_data(as_text=True)
+        assert 'class="crumbs"' in page and 'aria-current="page">القواعد' in page
+        assert 'class="crumbs"' not in client.get('/expert/cases').get_data(as_text=True)
 
 
 def test_failed_login_redirects_so_going_back_needs_no_resubmission():
