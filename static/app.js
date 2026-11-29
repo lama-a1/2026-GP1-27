@@ -444,3 +444,19 @@ function showFilename(input){
     if(!ok){input.value='';showFilename(input);show(message,true,BAD);}
   });
 })();
+
+// leaving a form with changes that were not saved asks first (the browser shows its own "Leave site?" message)
+(function(){
+  const forms=[...document.querySelectorAll('form[data-warn-unsaved]')];
+  if(!forms.length)return;
+  const value=el=>el.type==='checkbox'||el.type==='radio'?String(el.checked):el.type==='file'?String(el.files.length):el.value;
+  const fields=f=>[...f.elements].filter(el=>el.name&&el.name!=='csrf_token'&&el.type!=='hidden'&&!el.readOnly&&!el.disabled);
+  const start=new Map();
+  // the values when the page opened (after the page's own scripts filled today's date and time)
+  window.addEventListener('load',()=>forms.forEach(f=>fields(f).forEach(el=>start.set(el,value(el)))));
+  let sending=false;
+  // any form that is really sent (not stopped by a check) leaves the page without asking
+  document.addEventListener('submit',e=>{setTimeout(()=>{if(!e.defaultPrevented)sending=true;},0);});
+  const changed=()=>forms.some(f=>fields(f).some(el=>start.has(el)&&start.get(el)!==value(el)));
+  window.addEventListener('beforeunload',e=>{if(!sending&&changed()){e.preventDefault();e.returnValue='';}});
+})();
