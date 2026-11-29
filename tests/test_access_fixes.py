@@ -51,21 +51,20 @@ def test_old_prefixed_expert_name_is_migrated():
         assert not db.execute('SELECT 1 FROM authorized_expert WHERE username=?', ('expert_' + name,)).fetchone()
 
 
-def test_signed_in_user_on_a_login_page_gets_the_back_button_script():
-    # a signed-in user on a login page: the page script signs them out when the page was reached with the
-    # back button, and otherwise sends them to their own start page
+def test_signed_in_user_stays_on_their_start_page():
+    # a signed-in user never sees the login or home page (also with the back button); the start page keeps
+    # them there with the back button, and only "sign out" leaves the account
     app.config['TESTING'] = True
     with app.test_client() as client:
         with client.session_transaction() as s:
             s['expert_authenticated'] = True
-        for page in ('/login', '/expert/login'):
-            text = client.get(page).get_data(as_text=True)
-            assert 'back_forward' in text and "location.replace('/expert/cases')" in text and '/expert/logout' in text, page
-        # sign-up pages and the home page still send a signed-in user to their own pages
-        assert '/expert/cases' in client.get('/').headers['Location']
-        assert '/expert/cases' in client.get('/expert/register').headers['Location']
-    with app.test_client() as client:
-        assert 'back_forward' not in client.get('/login').get_data(as_text=True)
+        for page in ('/', '/login', '/expert/login', '/expert/register'):
+            r = client.get(page, headers={'Sec-Fetch-Mode': 'navigate'})
+            assert r.status_code == 302 and '/expert/cases' in r.headers['Location'], page
+        assert 'siyaqStay' in client.get('/expert/cases').get_data(as_text=True)
+        assert 'siyaqStay' not in client.get('/expert/rules').get_data(as_text=True)
+        with client.session_transaction() as s:
+            assert s.get('expert_authenticated')
 
 
 def test_back_button_after_signing_out_goes_home():
