@@ -19,23 +19,6 @@
   </style>
 </head>
 <body class="{% if request.endpoint=='home' %}is-home{% endif %}">
-{% if g.leave_on_back %}
-{# a signed-in user on a login page: reached with the back button -> sign out and show the login page;
-   opened again (link, address, bookmark) -> go to their own start page #}
-<style>body{visibility:hidden}</style>
-<script>
-(function () {
-  var nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
-  var back = !!(nav && nav.type === 'back_forward');
-  try { if (sessionStorage.getItem('siyaq-back')) back = true; sessionStorage.removeItem('siyaq-back'); } catch (e) {}
-  if (!back) { location.replace('{{ g.leave_on_back.start }}'); return; }
-  var body = new FormData(); body.append('csrf_token', '{{ csrf_token() }}');
-  fetch('{{ g.leave_on_back.logout }}', {method: 'POST', body: body, credentials: 'same-origin', headers: {'X-Replace-History': '1'}})
-    .catch(function () {}).then(function () { location.replace(location.href); });
-})();
-</script>
-<noscript><style>body{visibility:visible}</style></noscript>
-{% endif %}
 <header class="topbar">
   <div class="navwrap">
     <a class="siyaq-logo" href="{{ url_for('dashboard') if user else url_for('expert_cases') if expert_logged_in else url_for('home') }}" aria-label="العودة إلى الرئيسية">
@@ -48,11 +31,10 @@
       <a href="{{ url_for('expert_rules') }}">القواعد</a>
         <form method="post" action="{{ url_for('expert_logout') }}" class="inline" data-replace-history><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="linkbtn" type="submit">تسجيل الخروج</button></form>
       {% elif user %}
-        <!-- the tasks first (home, a new case, my cases), then the account (settings, sign out) -->
         <a href="{{ url_for('dashboard') }}">الرئيسية</a>
-        <a href="{{ url_for('new_case') }}">بلاغ جديد</a>
         <a href="{{ url_for('cases_page') }}">بلاغاتي</a>
         <a href="{{ url_for('profile') }}">إعدادات الحساب</a>
+        <a href="{{ url_for('new_case') }}">بلاغ جديد</a>
         <form method="post" action="{{ url_for('logout') }}" class="inline" data-replace-history><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="linkbtn" type="submit">تسجيل الخروج</button></form>
       {% else %}
         {% if request.endpoint != 'login' %}<a class="nav-guest-login" href="{{ url_for('login') }}">تسجيل الدخول</a>{% endif %}
@@ -93,8 +75,8 @@
         <a href="{{url_for('expert_cases')}}">الحالات</a>
       <a href="{{ url_for('expert_rules') }}">القواعد</a>
       {% elif user %}
-        <a href="{{url_for('new_case')}}">بلاغ جديد</a>
         <a href="{{url_for('cases_page')}}">بلاغاتي</a>
+        <a href="{{url_for('new_case')}}">بلاغ جديد</a>
         <a href="{{url_for('profile')}}">إعدادات الحساب</a>
       {% else %}
         <a href="{{url_for('home')}}">الرئيسية</a>
@@ -118,10 +100,9 @@
     </div>
 
   </div>
-  <div class="footer-bottom">© سياق 2026</div>
+  <div class="footer-bottom">© سياق ٢٠٢٦</div>
 </footer>
 <script src="{{url_for('static',filename='app.js')}}"></script>
-<script src="{{url_for('static',filename='live-validation.js')}}"></script>
 <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
 <script>
 if (window.lucide) lucide.createIcons();
@@ -148,13 +129,18 @@ document.querySelectorAll('form[data-replace-history]').forEach(function (form) 
 });
 // a page the back button shows from the browser's memory has an old header (for example still showing
 // "sign out" after signing out), so it is loaded again and the site shows the page that fits now
-// (the mark tells a login page that it was reached with the back button)
-try { sessionStorage.removeItem('siyaq-back'); } catch (e) {}
-window.addEventListener('pageshow', function (e) {
-  if (!e.persisted) return;
-  try { sessionStorage.setItem('siyaq-back', '1'); } catch (err) {}
-  location.reload();
-});
+window.addEventListener('pageshow', function (e) { if (e.persisted) location.reload(); });
+{% if request.endpoint in ('dashboard', 'expert_cases') and (user or expert_logged_in) %}
+// the start page of a signed-in user: the back button keeps them here (it never goes back to the login page);
+// only "sign out" leaves the account
+(function () {
+  function stay() { history.pushState({siyaqStay: true}, '', location.href); }
+  if (!(history.state && history.state.siyaqStay)) stay();
+  window.addEventListener('popstate', stay);
+  // browsers count a history step only after the user has used the page, so it is added again then
+  document.addEventListener('pointerdown', function once() { stay(); document.removeEventListener('pointerdown', once); });
+})();
+{% endif %}
 </script>
 </body>
 </html>
