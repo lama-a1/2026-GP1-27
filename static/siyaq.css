@@ -688,3 +688,6 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 
 /* the current password under the national ID shows only after the ID is changed */
 .id-password-field[hidden]{display:none!important}
+/* sign-up: the email takes a whole row, so the password and its confirmation sit side by side; fields start at the top of their row */
+#identity-form .identity-grid{align-items:start}
+#identity-form .identity-grid .full-row{grid-column:1/-1}
