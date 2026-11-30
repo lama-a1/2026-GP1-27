@@ -1053,6 +1053,9 @@ def edit_case(case_id):
         if errors:
             for e in errors: flash(e,'error')
             return render_template('new_case.html',form=request.form,editing=case)
+        # nothing changed (the party only pressed Continue): no update and no "updated" message
+        if (typ,date,time[:5],location)==(case['accident_type'],str(case['accident_date']),str(case['accident_time'])[:5],case['location']):
+            return redirect(url_for('wizard',case_id=case_id,step=1))
         with conn() as c:
             c.execute('UPDATE accident_case SET accident_type=?,accident_date=?,accident_time=?,location=? WHERE case_id=?',(typ,date,time,location,case_id))
             if typ!=case['accident_type']:

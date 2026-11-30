@@ -134,3 +134,22 @@ def test_failed_login_redirects_so_going_back_needs_no_resubmission():
             token = s['csrf']
         r = client.post('/login', data={'csrf_token': token, 'national_id': '1000000000', 'password': 'wrong'})
         assert r.status_code == 302 and '/login' in r.headers['Location']
+
+
+def test_continue_on_the_edit_page_without_changes_shows_no_update_message():
+    app.config['TESTING'] = True
+    with module.conn() as db:
+        a, _ = factory.make_party(db, 'Party A')
+        case_id = factory.make_case(db, a)
+        case = db.execute('SELECT * FROM accident_case WHERE case_id=?', (case_id,)).fetchone()
+    form = {'csrf_token': 'tok', 'no_injuries': 'yes', 'clear_weather': 'yes', 'two_vehicles': 'yes',
+            'accident_type': case['accident_type'], 'accident_date': str(case['accident_date']),
+            'accident_time': str(case['accident_time'])[:5], 'location': case['location']}
+    with app.test_client() as client:
+        with client.session_transaction() as s:
+            s['uid'] = a; s['csrf'] = 'tok'
+        r = client.post(f'/cases/{case_id}/edit', data=form, follow_redirects=True)
+        assert r.status_code == 200 and 'تم تحديث بيانات الحادث' not in r.get_data(as_text=True)
+        form['location'] = case['location'] + ' - بجوار المدخل'
+        r = client.post(f'/cases/{case_id}/edit', data=form, follow_redirects=True)
+        assert 'تم تحديث بيانات الحادث' in r.get_data(as_text=True)
