@@ -799,6 +799,7 @@ def login():
         return redirect(request.full_path.rstrip('?'))
     return render_template('auth.html',mode='login')
 RESET_LINK_MINUTES=30
+RESET_WAIT_SECONDS=60
 def send_reset_email(email, link):
     body=('وصلنا طلب لإعادة تعيين كلمة المرور لحسابك في سياق.\n\nلتعيين كلمة مرور جديدة يُرجى فتح الرابط التالي:\n'+link+
           '\n\nالرابط صالح لمدة '+str(RESET_LINK_MINUTES)+' دقيقة ولمرة واحدة. في حال عدم طلب ذلك، يمكن تجاهل الرسالة.')
@@ -821,10 +822,19 @@ def send_reset_email(email, link):
 
 @app.route('/forgot-password',methods=['GET','POST'])
 def forgot_password():
-    sent=False
     if request.method=='POST':
+        # wait 1 minute between two requests from the same browser (same message for any ID)
+        if time.time()-session.get('reset_requested_at',0)<RESET_WAIT_SECONDS:
+            flash('يمكن طلب رابط جديد بعد دقيقة.','error')
+            return redirect(url_for('forgot_password'))
+        session['reset_requested_at']=time.time()
         nid=normalized_digits(request.form.get('national_id',''))
-        with conn() as c: u=c.execute('SELECT national_id AS id,email FROM accident_party WHERE national_id=?',(nid,)).fetchone()
+        with conn() as c:
+            u=c.execute('SELECT national_id AS id,email FROM accident_party WHERE national_id=?',(nid,)).fetchone()
+            # the last link of this ID was created RESET_LINK_MINUTES before it expires
+            last=c.execute('SELECT expires_at FROM password_reset_link WHERE national_id=? ORDER BY link_id DESC LIMIT 1',(nid,)).fetchone() if u else None
+        # a new link for the same ID within 1 minute is not sent, even from another browser
+        if u and last and time.time()-(float(last['expires_at'])-RESET_LINK_MINUTES*60)<RESET_WAIT_SECONDS: u=None
         if u:
             token=secrets.token_urlsafe(32)
             with conn() as c:
@@ -838,8 +848,11 @@ def forgot_password():
             else:
                 try: send_reset_email(u['email'],link)
                 except Exception: app.logger.exception('Password reset email failed')
-        sent=True  # same message even if the ID isn't registered, so no one can find out which IDs exist
-    return render_template('password_reset.html',stage='request',sent=sent)
+        session['reset_sent']=True  # same message even if the ID isn't registered, so no one can find out which IDs exist
+        return redirect(url_for('forgot_password'))
+    sent=session.pop('reset_sent',False)
+    wait=max(0,int(RESET_WAIT_SECONDS-(time.time()-session.get('reset_requested_at',0))))
+    return render_template('password_reset.html',stage='request',sent=sent,wait=wait)
 
 @app.route('/reset-password/<token>',methods=['GET','POST'])
 def reset_password(token):
