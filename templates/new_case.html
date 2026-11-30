@@ -94,8 +94,8 @@
 
     <!-- form buttons -->
     <div class="wizardfooter">
-      {# going back is only between the steps: a new case has no step before this page #}
-      {% if editing %}<a class="btn secondary" href="{{url_for('wizard',case_id=editing.id,step=1)}}">السابق</a>{% else %}<span></span>{% endif %}
+      {# no Previous here: this page comes before step 1, so a Previous button would only lead forward to step 1 #}
+      <span></span>
       <button class="btn primary" type="submit">متابعة ←</button>
     </div>
   </form>
