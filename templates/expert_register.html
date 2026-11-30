@@ -13,7 +13,7 @@
         <input type="hidden" name="csrf_token" value="{{csrf_token()}}">
         <input type="hidden" name="action" value="verify">
         <div class="expert-register-fields">
-          <label>الاسم الكامل<input type="text" name="full_name" required minlength="3" maxlength="100" autocomplete="name" placeholder="الاسم كما يظهر في سجل التفويض"></label>
+          <label>الاسم الثلاثي<input type="text" name="full_name" required maxlength="100" pattern="\s*\S+\s+\S+\s+\S.*" title="الاسم الأول واسم الأب واسم العائلة" autocomplete="name"></label>
           <label>رمز التفويض<input type="password" name="authorization_code" dir="ltr" required autocomplete="off" placeholder="رمز التفويض"></label>
         </div>
         <button class="expert-verify-btn guarded-submit" type="submit" disabled>التحقق من التفويض</button>
