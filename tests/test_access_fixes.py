@@ -153,3 +153,26 @@ def test_continue_on_the_edit_page_without_changes_shows_no_update_message():
         form['location'] = case['location'] + ' - بجوار المدخل'
         r = client.post(f'/cases/{case_id}/edit', data=form, follow_redirects=True)
         assert 'تم تحديث بيانات الحادث' in r.get_data(as_text=True)
+
+
+def test_wrong_link_shows_the_arabic_error_page_with_a_way_home():
+    app.config['TESTING'] = True
+    with app.test_client() as client:
+        r = client.get('/no-such-page')
+        page = r.get_data(as_text=True)
+        assert r.status_code == 404 and 'الصفحة غير موجودة' in page and 'href="/"' in page
+        assert client.get('/no-such-page', headers={'Accept': 'application/json'}).status_code == 404
+
+
+def test_sign_up_refuses_a_birth_year_before_1900_and_an_email_without_a_proper_domain():
+    app.config['TESTING'] = True
+    with app.test_client() as client:
+        client.get('/register')
+        with client.session_transaction() as s:
+            token = s['csrf']
+        r = client.post('/register', data={'csrf_token': token, 'full_name': 'نورة محمد اليوسف', 'birth_date': '0002-11-29',
+                                           'national_id': factory.new_national_id(), 'phone': '0551234567',
+                                           'email': 'jana@ga,kk.com', 'password': 'abcd1234', 'confirm_password': 'abcd1234'},
+                        follow_redirects=True)
+        page = r.get_data(as_text=True)
+        assert 'سنة الميلاد يجب أن تكون 1900 أو بعدها' in page and 'البريد الإلكتروني غير صالح' in page
