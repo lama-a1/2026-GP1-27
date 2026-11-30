@@ -27,6 +27,7 @@ function siyaqToast(text){
       dlg.returnValue='no';dlg.showModal();no.focus();
     });
   }
+  window.siyaqAsk=ask;   // also used by the unsaved-changes warning below
   // a button that sends a form after confirming
   document.addEventListener('click',async e=>{
     const btn=e.target.closest('button[data-confirm]');
@@ -504,4 +505,15 @@ function showFilename(input){
   document.addEventListener('siyaq:leaving',()=>{sending=true;});
   const changed=()=>forms.some(f=>fields(f).some(el=>start.has(el)&&start.get(el)!==value(el)));
   window.addEventListener('beforeunload',e=>{if(!sending&&changed()){e.preventDefault();e.returnValue='';}});
+  // a link inside the site (header, breadcrumbs, back buttons) asks in the site's own window, because some browsers
+  // (Safari on iPhone and iPad) never show the "Leave site?" message
+  document.addEventListener('click',async e=>{
+    const a=e.target.closest('a[href]');
+    if(!a||e.defaultPrevented||sending||!changed())return;
+    if(e.button!==0||e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||a.target==='_blank'||a.hasAttribute('download'))return;
+    const url=new URL(a.href,location.href);
+    if(url.origin!==location.origin||(url.pathname===location.pathname&&url.search===location.search&&url.hash))return;
+    e.preventDefault();
+    if(!window.siyaqAsk||await window.siyaqAsk('لديك تغييرات لم تُحفظ. مغادرة الصفحة دون حفظها؟','مغادرة دون حفظ','البقاء في الصفحة')){sending=true;location.href=url.href;}
+  },true);
 })();
